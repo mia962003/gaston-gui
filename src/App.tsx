@@ -40,13 +40,14 @@ function Shell({ overlays }: { overlays: React.ReactNode }) {
 export default function App() {
   const [ready, setReady] = useState<null | boolean>(null)
   useEffect(() => { ensureStarterPacks().then(getSettings).then(s => setReady(s.onboarded)); keepDataSafe() }, [])
-  // When the iPhone keyboard opens, shrink the app to the visible area so sheets stay above the keyboard
+  // The keyboard covers the page (nothing resizes). When it closes, put the page back where it was.
   useEffect(() => {
     const vv = window.visualViewport
     if (!vv) return
-    const fit = () => { document.documentElement.style.setProperty('--vvh', `${vv.height}px`); window.scrollTo(0, 0) }
-    fit(); vv.addEventListener('resize', fit)
-    return () => vv.removeEventListener('resize', fit)
+    let last = vv.height
+    const onResize = () => { if (vv.height > last) window.scrollTo(0, 0); last = vv.height }
+    vv.addEventListener('resize', onResize)
+    return () => vv.removeEventListener('resize', onResize)
   }, [])
   if (ready === null) return <div className="app" />
   return (

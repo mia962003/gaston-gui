@@ -112,3 +112,15 @@ export function StreakCard({ streak, week, todayIndex, style }: { streak: number
     </Card>
   )
 }
+
+export function RadioDot({ on }: { on: boolean }) {
+  return <span className={`rd ${on ? 'on' : ''}`} aria-hidden="true" />
+}
+
+export function CheckBox({ on }: { on: boolean }) {
+  return (
+    <span className={`ck ${on ? 'on' : ''}`} aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+    </span>
+  )
+}

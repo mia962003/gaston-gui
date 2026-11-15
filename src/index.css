@@ -43,7 +43,7 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; }
 input[type=search] { -webkit-appearance: none; appearance: none; }
 
 /* the app is designed at 390px wide: on a computer it sits in a phone-width column */
-.app { position: relative; height: var(--vvh, 100%); max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--bg); }
+.app { position: relative; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--bg); }
 .layer { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; background: var(--bg); -webkit-overflow-scrolling: touch; }
 .layer.white { background: #fff; }
 .page { padding: var(--top) 20px calc(106px + var(--bottom)); min-height: 100%; }
@@ -112,3 +112,14 @@ input[type=search] { -webkit-appearance: none; appearance: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 }
+
+/* radio buttons and checkboxes: the dot and the tick spring in */
+.rd { width: 22px; height: 22px; border-radius: 999px; flex: none; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--muted); transition: box-shadow .2s; }
+.rd::after { content: ''; width: 11px; height: 11px; border-radius: 999px; background: var(--blue); transform: scale(0); transition: transform .28s cubic-bezier(.3, 1.6, .5, 1); }
+.rd.on { box-shadow: inset 0 0 0 2px var(--blue); }
+.rd.on::after { transform: scale(1); }
+.ck { width: 22px; height: 22px; border-radius: 7px; flex: none; display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 2px var(--muted); transition: background .2s, box-shadow .2s; }
+.ck svg { transform: scale(0); transition: transform .28s cubic-bezier(.3, 1.6, .5, 1); }
+.ck.on { background: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); }
+.ck.on svg { transform: scale(1); }
+.pop { animation: an-pop .45s cubic-bezier(.3, 1.5, .5, 1) both; }

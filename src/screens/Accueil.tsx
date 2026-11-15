@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Check, Plus, Search } from 'lucide-react'
 import panda from '../assets/panda.svg'
@@ -35,14 +36,18 @@ function Ring({ pct }: { pct: number }) {
 
 export function Accueil() {
   const nav = useNav()
-  const total = useLiveQuery(() => db.words.count(), [], 0)
-  const due = useLiveQuery(() => db.words.where('due').belowOrEqual(Date.now()).count(), [], 0)
-  const days = useLiveQuery(() => db.days.toArray(), [], [])
-  const today = days.find(d => d.date === dayKey())
+  const total = useLiveQuery(() => db.words.count(), [])
+  const due = useLiveQuery(() => db.words.where('due').belowOrEqual(Date.now()).count(), [])
+  const days = useLiveQuery(() => db.days.toArray(), [])
   const motDuJour = wordOfTheDay()
-  const saved = useLiveQuery(() => db.words.where('fr').equals(motDuJour.fr).count(), [motDuJour.fr], 0)
+  const saved = useLiveQuery(() => db.words.where('fr').equals(motDuJour.fr).count(), [motDuJour.fr])
+  const [justAdded, setJustAdded] = useState(false)
+  // wait for the data so the first card shown is the right one (no flash of the empty state)
+  if (total === undefined || due === undefined || days === undefined || saved === undefined) return null
 
+  const today = days.find(d => d.date === dayKey())
   const addMot = async () => {
+    setJustAdded(true)
     await db.words.add({ ...motDuJour, packId: null, source: 'jour', createdAt: Date.now(), due: 0 })
     nav.toast(`«\u00a0${motDuJour.fr}\u00a0» a été ajouté à tes cartes.`)
   }
@@ -87,9 +92,12 @@ export function Accueil() {
         </div>
         {motDuJour.pos && <div style={{ marginTop: 4 }}><Pos>{motDuJour.pos}</Pos></div>}
         <div style={{ margin: '16px 0' }}><Translations pt={motDuJour.pt} en={motDuJour.en} size={16} /></div>
-        {saved > 0
-          ? <Btn kind="secondary" icon={Check} disabled>Déjà dans tes cartes</Btn>
-          : <Btn icon={Plus} onClick={addMot}>Ajouter à mes cartes</Btn>}
+        <button type="button" className="btn" disabled={saved > 0} onClick={addMot}
+          style={{ background: saved > 0 ? 'var(--t50)' : 'var(--navy)', color: saved > 0 ? 'var(--navy)' : '#fff', transition: 'background .35s, color .35s, transform .15s', cursor: saved > 0 ? 'default' : undefined }}>
+          {saved > 0
+            ? <><span key="ok" className={justAdded ? 'pop' : undefined} style={{ display: 'grid' }}><Check size={20} /></span>Dans tes cartes</>
+            : <><Plus size={20} />Ajouter à mes cartes</>}
+        </button>
       </Card>
     </main>
   )

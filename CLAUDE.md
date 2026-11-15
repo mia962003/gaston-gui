@@ -8,5 +8,5 @@ French immersion and flashcard PWA for Guilherme (Brazilian, iPhone). Owner: Mia
 - Motion: tabs switch instantly, pages slide, sheets slide up, no fades between screens. Toasts at the top, light blue, full sentences.
 - French typography: non-breaking space before ? ! : ;
 - Icons: lucide-react only. Fonts: M PLUS Rounded 1c 800 (titles), Onest (body), self-hosted.
-- Work on a branch, open a PR with a short plain-language list of what to test; Mia merges.
+- Work on the `apercu` branch (its Cloudflare test link is fixed: https://apercu-gaston.mia-pellegrini.workers.dev), open a PR to main with a short plain-language list of what to test; Mia approves, then merge. Reuse `apercu` so the test link never changes.
 - Hosting: Cloudflare Workers static assets (wrangler.jsonc), build `npm run build` → dist.

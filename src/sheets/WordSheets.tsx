@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, CircleAlert, CircleDashed, Folder, Pencil, Plus, Trash2 } from 'lucide-react'
 import { db, defaultPackFor, wordKey, type Pack, type Word } from '../db'
 import { SheetFrame, useNav } from '../nav'
-import { Btn, Lang, Pos, SpeakBtn, Translations } from '../ui/kit'
+import { Btn, Lang, Pos, RadioDot, SpeakBtn, Translations } from '../ui/kit'
 import { PackIcon, type Tone } from '../ui/packIcons'
 import { Tag } from '../ui/Tag'
 
@@ -174,14 +174,6 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
 
 /* ---------- Choisir un pack (+ créer un pack) ---------- */
 
-function Radio({ on }: { on: boolean }) {
-  return (
-    <span style={{ width: 22, height: 22, borderRadius: 999, boxShadow: `inset 0 0 0 2px ${on ? 'var(--blue)' : 'var(--muted)'}`, display: 'grid', placeItems: 'center', flex: 'none' }}>
-      {on && <span style={{ width: 11, height: 11, borderRadius: 999, background: 'var(--blue)' }} />}
-    </span>
-  )
-}
-
 export function ChoosePack({ selected, onPick, onBack, title = 'Choisir un pack', allowNone = true, cta = 'Valider' }: {
   selected: string | null; onPick: (id: string | null) => void; onBack?: () => void; title?: string; allowNone?: boolean; cta?: string
 }) {
@@ -194,7 +186,7 @@ export function ChoosePack({ selected, onPick, onBack, title = 'Choisir un pack'
       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '10px 0', textAlign: 'left', borderTop: first ? undefined : '1px solid var(--line)' }}>
       {icon}
       <span style={{ flex: 1 }}><b style={{ display: 'block', fontWeight: 600 }}>{name}</b>{sub && <span style={{ fontSize: 13, color: 'var(--muted)' }}>{sub}</span>}</span>
-      <Radio on={on} />
+      <RadioDot on={on} />
     </button>
   )
   return (
