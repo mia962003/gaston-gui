@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, CircleAlert, CircleDashed, Folder, Pencil, Plus, Trash2 } from 'lucide-react'
 import { db, defaultPackFor, wordKey, type Pack, type Word } from '../db'
 import { SheetFrame, useNav } from '../nav'
-import { Btn, Lang, Pos, SpeakBtn, Translations } from '../ui/kit'
+import { Btn, Lang, Pos, RadioDot, SpeakBtn, Translations } from '../ui/kit'
 import { PackIcon, type Tone } from '../ui/packIcons'
 import { Tag } from '../ui/Tag'
 
@@ -59,7 +59,7 @@ function DeleteWord({ word }: { word: Word }) {
   const del = async () => {
     await db.words.delete(word.id!)
     nav.closeSheet()
-    nav.toast(`«\u00a0${word.fr}\u00a0» a été supprimé de tes cartes.`)
+    nav.toast('Le mot a été supprimé.')
   }
   return (
     <SheetFrame footer={<><Btn kind="danger" onClick={del}>Supprimer</Btn><Btn kind="secondary" style={{ marginTop: 12 }} onClick={() => nav.openSheet(<FicheMot id={word.id!} />)}>Annuler</Btn></>}>
@@ -143,11 +143,11 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
     if (editing) {
       await db.words.update(word!.id!, data)
       nav.openSheet(<FicheMot id={word!.id!} />)
-      nav.toast('Le mot a été modifié.')
+      nav.toast('Tes modifications sont enregistrées.')
     } else {
       await db.words.add({ ...data, pos: initial?.pos ?? '', source: 'hand', createdAt: Date.now(), due: 0 })
       nav.closeSheet()
-      nav.toast(`«\u00a0${data.fr}\u00a0» a été ajouté à tes cartes.`)
+      nav.toast('Ce mot a été ajouté à tes cartes.')
     }
   }
   // a typed word like "se réveiller" suggests the Verbes pack until a pack is picked by hand
@@ -174,14 +174,6 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
 
 /* ---------- Choisir un pack (+ créer un pack) ---------- */
 
-function Radio({ on }: { on: boolean }) {
-  return (
-    <span style={{ width: 22, height: 22, borderRadius: 999, boxShadow: `inset 0 0 0 2px ${on ? 'var(--blue)' : 'var(--muted)'}`, display: 'grid', placeItems: 'center', flex: 'none' }}>
-      {on && <span style={{ width: 11, height: 11, borderRadius: 999, background: 'var(--blue)' }} />}
-    </span>
-  )
-}
-
 export function ChoosePack({ selected, onPick, onBack, title = 'Choisir un pack', allowNone = true, cta = 'Valider' }: {
   selected: string | null; onPick: (id: string | null) => void; onBack?: () => void; title?: string; allowNone?: boolean; cta?: string
 }) {
@@ -194,7 +186,7 @@ export function ChoosePack({ selected, onPick, onBack, title = 'Choisir un pack'
       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '10px 0', textAlign: 'left', borderTop: first ? undefined : '1px solid var(--line)' }}>
       {icon}
       <span style={{ flex: 1 }}><b style={{ display: 'block', fontWeight: 600 }}>{name}</b>{sub && <span style={{ fontSize: 13, color: 'var(--muted)' }}>{sub}</span>}</span>
-      <Radio on={on} />
+      <RadioDot on={on} />
     </button>
   )
   return (
@@ -214,20 +206,21 @@ export function ChoosePack({ selected, onPick, onBack, title = 'Choisir un pack'
 
 const NEW_PACK_LOOKS: [string, Tone][] = [['bookmark', 'pink'], ['trophy', 'purple'], ['folder', 'green'], ['bookmark', 'amber'], ['folder', 'teal'], ['trophy', 'red']]
 
-export function CreatePack({ onDone }: { onDone: (id: string | null) => void }) {
-  const [name, setName] = useState('')
+export function CreatePack({ onDone, pack }: { onDone: (id: string | null) => void; pack?: Pack }) {
+  const [name, setName] = useState(pack?.name ?? '')
   const packs = useLiveQuery(() => db.packs.toArray(), [], [])
-  const taken = packs.some(p => p.name.toLowerCase() === name.trim().toLowerCase())
+  const taken = packs.some(p => p.id !== pack?.id && p.name.toLowerCase() === name.trim().toLowerCase())
   const ready = name.trim() && !taken
   const create = async () => {
     if (!ready) return
+    if (pack) { await db.packs.update(pack.id, { name: name.trim() }); onDone(pack.id); return }
     const [icon, tone] = NEW_PACK_LOOKS[packs.length % NEW_PACK_LOOKS.length]
     const id = `p${Date.now().toString(36)}`
     await db.packs.add({ id, name: name.trim(), kind: 'mine', icon, tone, createdAt: Date.now() })
     onDone(id)
   }
   return (
-    <SheetFrame title="Créer un pack" footer={<Btn kind={ready ? 'primary' : 'disabled'} onClick={create}>Créer le pack</Btn>}>
+    <SheetFrame title={pack ? 'Renommer le pack' : 'Créer un pack'} footer={<Btn kind={ready ? 'primary' : 'disabled'} onClick={create}>{pack ? 'Enregistrer' : 'Créer le pack'}</Btn>}>
       <label style={{ display: 'block' }}>
         <b style={{ fontWeight: 600, fontSize: 15 }}>Nom</b>
         <span style={{ marginTop: 8, height: 50, borderRadius: 14, background: taken ? '#fff' : 'var(--t50)', padding: '0 14px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: taken ? '0 0 0 2px var(--red)' : undefined }}>
@@ -238,7 +231,7 @@ export function CreatePack({ onDone }: { onDone: (id: string | null) => void }) 
       </label>
       {taken
         ? <Err>Tu as déjà un pack qui s’appelle comme ça.</Err>
-        : <p className="muted" style={{ fontSize: 14, marginTop: 12 }}>Le pack démarre vide. Ajoute des mots depuis Mes mots, ou complète-le avec un pack de Gaston.</p>}
+        : !pack && <p className="muted" style={{ fontSize: 14, marginTop: 12 }}>Le pack démarre vide. Ajoute des mots depuis Mes mots, ou complète-le avec un pack de Gaston.</p>}
     </SheetFrame>
   )
 }

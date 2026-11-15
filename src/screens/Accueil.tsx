@@ -1,28 +1,16 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Check, Plus, Search } from 'lucide-react'
 import panda from '../assets/panda.svg'
 import { Btn, Card, Pos, SpeakBtn, StreakCard, TabHeader, Translations } from '../ui/kit'
-import { db } from '../db'
+import { db, defaultPackFor } from '../db'
 import { dayKey, longDate, streak, weekDone, weekIndex } from '../dates'
 import { useNav } from '../nav'
 import { wordOfTheDay } from '../data/packs'
+import { PandaCard } from '../ui/PandaCard'
+import { useQueue } from '../queue'
 
 const SECONDS_PER_CARD = 15
-
-function PandaCard({ title, text, extra }: { title?: string; text: string; extra?: string }) {
-  // flat card with the panda on the left: first launch and "révisions faites"
-  return (
-    <div style={{ borderRadius: title ? 28 : 22, padding: title ? 20 : '16px 18px', display: 'flex', alignItems: 'center', gap: 16,
-      background: title ? 'linear-gradient(160deg,#E2EAFF,#C4D4FF)' : '#E4EBFF', boxShadow: title ? '0 8px 24px rgba(25,51,158,.1)' : undefined }}>
-      <img src={panda} alt="Gaston" style={{ width: 88, height: 80, flex: 'none' }} />
-      <div>
-        {title && <h2 className="h2" style={{ fontSize: 22 }}>{title}</h2>}
-        <p style={{ fontSize: title ? 15 : 16, lineHeight: title ? 1.45 : 1.4, color: title ? 'var(--ink2)' : 'var(--ink)', marginTop: title ? 6 : 0 }}>{text}</p>
-        {extra && <p style={{ fontSize: 15, lineHeight: 1.4, color: 'var(--ink2)', marginTop: 4 }}>{extra}</p>}
-      </div>
-    </div>
-  )
-}
 
 function Ring({ pct }: { pct: number }) {
   return (
@@ -35,22 +23,36 @@ function Ring({ pct }: { pct: number }) {
 
 export function Accueil() {
   const nav = useNav()
-  const total = useLiveQuery(() => db.words.count(), [], 0)
-  const due = useLiveQuery(() => db.words.where('due').belowOrEqual(Date.now()).count(), [], 0)
-  const days = useLiveQuery(() => db.days.toArray(), [], [])
-  const today = days.find(d => d.date === dayKey())
+  const total = useLiveQuery(() => db.words.count(), [])
+  const q = useQueue()
+  const days = useLiveQuery(() => db.days.toArray(), [])
   const motDuJour = wordOfTheDay()
-  const saved = useLiveQuery(() => db.words.where('fr').equals(motDuJour.fr).count(), [motDuJour.fr], 0)
+  const savedWord = useLiveQuery(async () => (await db.words.where('fr').equals(motDuJour.fr).first()) ?? null, [motDuJour.fr])
+  const [justAdded, setJustAdded] = useState(false)
+  // wait for the data so the first card shown is the right one (no flash of the empty state)
+  if (total === undefined || q === undefined || days === undefined || savedWord === undefined) return null
+  const saved = savedWord ? 1 : 0
 
-  const addMot = async () => {
-    await db.words.add({ ...motDuJour, packId: null, source: 'jour', createdAt: Date.now(), due: 0 })
-    nav.toast(`«\u00a0${motDuJour.fr}\u00a0» a été ajouté à tes cartes.`)
+  const today = days.find(d => d.date === dayKey())
+  // tapping again undoes it, as long as he hasn't started learning the word
+  const canUndo = !!savedWord && savedWord.source === 'jour' && !savedWord.srs
+  const toggleMot = async () => {
+    if (savedWord) {
+      if (!canUndo) return
+      await db.words.delete(savedWord.id!)
+      nav.toast('Ce mot a été retiré de tes cartes.')
+      return
+    }
+    setJustAdded(true)
+    await db.words.add({ ...motDuJour, packId: defaultPackFor(motDuJour.pos), source: 'jour', createdAt: Date.now(), due: 0 })
+    nav.toast('Ce mot a été ajouté à tes cartes.')
   }
 
   let hero
   if (total === 0) {
     hero = <PandaCard title="Rien à réviser !" text="Lis des posts et des actus pour trouver de nouveaux mots, ou découvre les packs." />
-  } else if (due > 0) {
+  } else if (q.total > 0) {
+    const due = q.total
     const reviewed = today?.reviewed ?? 0
     const pct = Math.round((reviewed / (reviewed + due)) * 100)
     const min = Math.max(1, Math.round((due * SECONDS_PER_CARD) / 60))
@@ -87,9 +89,13 @@ export function Accueil() {
         </div>
         {motDuJour.pos && <div style={{ marginTop: 4 }}><Pos>{motDuJour.pos}</Pos></div>}
         <div style={{ margin: '16px 0' }}><Translations pt={motDuJour.pt} en={motDuJour.en} size={16} /></div>
-        {saved > 0
-          ? <Btn kind="secondary" icon={Check} disabled>Déjà dans tes cartes</Btn>
-          : <Btn icon={Plus} onClick={addMot}>Ajouter à mes cartes</Btn>}
+        <button type="button" className="btn" onClick={toggleMot} aria-pressed={saved > 0}
+          style={{ background: saved ? 'var(--t50)' : 'var(--navy)', color: saved ? 'var(--navy)' : '#fff', boxShadow: saved ? 'inset 0 0 0 1.5px var(--blue)' : 'none',
+            transition: 'background .3s, color .3s, box-shadow .3s, transform .15s', cursor: saved && !canUndo ? 'default' : undefined }}>
+          {saved
+            ? <><span key="ok" className={justAdded ? 'pop' : undefined} style={{ display: 'grid' }}><Check size={20} strokeWidth={2.5} /></span>Ajouté à mes cartes</>
+            : <><Plus size={20} />Ajouter à mes cartes</>}
+        </button>
       </Card>
     </main>
   )

@@ -16,6 +16,8 @@ interface Nav {
   openSheet: (content: ReactNode) => void
   closeSheet: () => void
   toast: (text: string) => void
+  tabsHidden: boolean
+  hideTabs: (hidden: boolean) => void
 }
 
 const Ctx = createContext<Nav | null>(null)
@@ -27,6 +29,7 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
   const [sheet, setSheet] = useState<ReactNode | null>(null)
   const [sheetOut, setSheetOut] = useState(false)
   const [toastText, setToastText] = useState<string | null>(null)
+  const [tabsHidden, hideTabs] = useState(false)
   const seq = useRef(0)
   const toastTimer = useRef<number | undefined>(undefined)
 
@@ -46,7 +49,7 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
     toastTimer.current = window.setTimeout(() => setToastText(null), 2600)
   }, [])
 
-  const nav: Nav = { tab, setTab, stack, push, pop, openSheet, closeSheet, toast }
+  const nav: Nav = { tab, setTab, stack, push, pop, openSheet, closeSheet, toast, tabsHidden, hideTabs }
   return (
     <Ctx.Provider value={nav}>
       {children(
@@ -71,7 +74,7 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
 }
 
 // The inside of a sheet: optional title, a body that scrolls (with a fade only when it overflows), a footer that stays put.
-export function SheetFrame({ title, children, footer }: { title?: string; children: ReactNode; footer?: ReactNode }) {
+export function SheetFrame({ title, header, children, footer }: { title?: string; header?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   const body = useRef<HTMLDivElement>(null)
   const [over, setOver] = useState(false)
   useEffect(() => {
@@ -85,6 +88,7 @@ export function SheetFrame({ title, children, footer }: { title?: string; childr
   }, [])
   return (
     <>
+      {header && <div style={{ flex: 'none' }}>{header}</div>}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <div className="sheet-body" ref={body}>
           <div>

@@ -34,81 +34,46 @@ function Pill({ label, on, onClick }: { label: string; on: boolean; onClick: () 
   )
 }
 
-function Step({ pct, title, sub, children, cta, ready, onBack, onSkip, onNext }: {
-  pct: number; title: string; sub: string; children: ReactNode; cta: string; ready: boolean; onBack: () => void; onSkip: () => void; onNext: () => void
-}) {
-  return (
-    <main style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', padding: 'var(--top) 20px calc(52px + var(--bottom))' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '64px 1fr 64px', alignItems: 'center', marginBottom: 32 }}>
-        <RoundBtn label="Retour" icon={ChevronLeft} onClick={onBack} />
-        <div style={{ justifySelf: 'center', width: 120, height: 6, borderRadius: 999, background: 'var(--t100)', overflow: 'hidden' }}>
-          <i style={{ display: 'block', height: '100%', width: `${pct}%`, background: 'var(--navy)', borderRadius: 999, transition: 'width .4s var(--ease)' }} />
-        </div>
-        <button type="button" onClick={onSkip} style={{ justifySelf: 'end', height: 44, padding: '0 8px', fontSize: 15, fontWeight: 600, color: 'var(--muted)' }}>Passer</button>
-      </div>
-      <div style={{ flex: 1 }}>
-        <h1 className="h1">{title}</h1>
-        <p style={{ fontSize: 17, color: 'var(--ink2)', marginTop: 12 }}>{sub}</p>
-        <div style={{ marginTop: 24, marginBottom: 32 }}>{children}</div>
-      </div>
-      <Btn kind={ready ? 'primary' : 'disabled'} onClick={onNext} style={{ flex: 'none' }}>{cta}</Btn>
-    </main>
-  )
-}
-
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(1)
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd')
+  const [from, setFrom] = useState(0)
   const [level, setLevel] = useState<Level | null>(null)
   const [themes, setThemes] = useState<string[]>([])
   const [minutes, setMinutes] = useState<Settings['minutes'] | null>(null)
   const [reminder, setReminder] = useState(DEFAULT_SETTINGS.reminder)
 
-  const go = (n: number) => { setDir(n > step ? 'fwd' : 'back'); setStep(n) }
+  const go = (n: number) => { setDir(n > step ? 'fwd' : 'back'); setFrom(step); setStep(n) }
   const skip = () => go(5)
   const finish = async () => {
     await saveSettings({ onboarded: true, level: level ?? 'A2', themes, minutes: minutes ?? 10, reminder })
     onDone()
   }
   const toggle = (t: string) => setThemes(s => s.includes(t) ? s.filter(x => x !== t) : [...s, t])
-  const anim = dir === 'fwd' ? 'push-in' : 'pop-in'
 
-  let content: ReactNode
-  if (step === 1) {
-    content = (
-      <main style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', padding: 'var(--top) 20px calc(52px + var(--bottom))' }}>
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-          <img className="an-drop" src={panda} alt="Gaston" style={{ width: 190, marginBottom: 32 }} />
-          <h1 className="h1 an-pop" style={{ fontSize: 32 }}>Salut, {NAME}.</h1>
-          <p className="an-up" style={{ animationDelay: '1s', fontSize: 17, color: 'var(--ink2)', marginTop: 14, maxWidth: 310 }}>
-            Ici, tu lis du vrai français, tu gardes les mots qui te manquent et tu les révises quelques minutes par jour.
-          </p>
-        </div>
-        <div className="an-up" style={{ animationDelay: '1.9s' }}><Btn onClick={() => go(2)}>Commencer</Btn></div>
-      </main>
-    )
-  } else if (step === 2) {
-    content = (
-      <Step pct={25} title="Tu en es où en français ?" sub="On ajuste les posts et les articles à ton niveau." cta="Continuer" ready={!!level}
-        onBack={() => go(1)} onSkip={skip} onNext={() => go(3)}>
-        <div role="radiogroup" style={{ marginTop: -12 }}>
-          {LEVELS.map(([b, t, s]) => <Option key={b} badge={b} title={t} sub={s} on={level === b} onClick={() => setLevel(b)} />)}
-        </div>
-      </Step>
-    )
-  } else if (step === 3) {
-    content = (
-      <Step pct={50} title="Qu’est-ce qui te plaît ?" sub="Choisis au moins 3 thèmes. Les posts et les articles qui en parlent passeront en premier." cta="Continuer" ready={themes.length >= 3}
-        onBack={() => go(2)} onSkip={skip} onNext={() => go(4)}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {THEMES.map(t => <Pill key={t} label={t} on={themes.includes(t)} onClick={() => toggle(t)} />)}
-        </div>
-      </Step>
-    )
-  } else if (step === 4) {
-    content = (
-      <Step pct={75} title="Tu as combien de temps par jour ?" sub="Tu pourras le changer quand tu veux." cta="Continuer" ready={!!minutes}
-        onBack={() => go(3)} onSkip={skip} onNext={() => go(5)}>
+  const header = (
+    <div style={{ display: 'grid', gridTemplateColumns: '64px 1fr 64px', alignItems: 'center', padding: 'var(--top) 20px 0', flex: 'none' }}>
+      <RoundBtn label="Retour" icon={ChevronLeft} onClick={() => go(step - 1)} />
+      <div style={{ justifySelf: 'center', width: 120, height: 6, borderRadius: 999, background: 'var(--t100)', overflow: 'hidden' }}>
+        <i style={{ display: 'block', height: '100%', width: `${(step - 1) * 25}%`, background: 'var(--navy)', borderRadius: 999, transition: 'width .5s var(--ease)' }} />
+      </div>
+      <button type="button" onClick={skip} style={{ justifySelf: 'end', height: 44, padding: '0 8px', fontSize: 15, fontWeight: 600, color: 'var(--muted)' }}>Passer</button>
+    </div>
+  )
+
+  // steps 2 to 4: the header and the button stay put, only the middle slides
+  const middle: Record<number, { title: string; sub: string; ready: boolean; body: ReactNode }> = {
+    2: {
+      title: 'Tu en es où en français\u00a0?', sub: 'On ajuste les posts et les articles à ton niveau.', ready: !!level,
+      body: <div role="radiogroup" style={{ marginTop: -12 }}>{LEVELS.map(([b, t, s]) => <Option key={b} badge={b} title={t} sub={s} on={level === b} onClick={() => setLevel(b)} />)}</div>,
+    },
+    3: {
+      title: 'Qu’est-ce qui te plaît\u00a0?', sub: 'Choisis au moins 3 thèmes. Les posts et les articles qui en parlent passeront en premier.', ready: themes.length >= 3,
+      body: <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{THEMES.map(t => <Pill key={t} label={t} on={themes.includes(t)} onClick={() => toggle(t)} />)}</div>,
+    },
+    4: {
+      title: 'Tu as combien de temps par jour\u00a0?', sub: 'Tu pourras le changer quand tu veux.', ready: !!minutes,
+      body: <>
         <div role="radiogroup" style={{ marginTop: -12 }}>
           {RHYTHMS.map(m => <Option key={m} badge={String(m)} title={`${m} min`} sub={`${m} nouveaux mots par jour`} on={minutes === m} onClick={() => setMinutes(m)} />)}
         </div>
@@ -116,21 +81,59 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <span style={{ flex: 1 }}><b style={{ display: 'block', fontWeight: 600 }}>Rappel quotidien</b><span style={{ fontSize: 13, color: 'var(--muted)' }}>Une notification pour garder ta série</span></span>
             <input type="time" aria-label="Heure du rappel" value={reminder.time} onChange={e => setReminder(r => ({ ...r, time: e.target.value || r.time }))}
-              className="title" style={{ fontSize: 20, color: 'var(--navy)', background: 'var(--t50)', borderRadius: 12, padding: '6px 12px', opacity: reminder.on ? 1 : .45 }} />
+              className="title" style={{ fontSize: 20, width: 96, flex: 'none', textAlign: 'center', color: 'var(--navy)', background: 'var(--t50)', borderRadius: 12, padding: '6px 8px', opacity: reminder.on ? 1 : .45 }} />
             <Switch label="Rappel quotidien" on={reminder.on} onChange={on => setReminder(r => ({ ...r, on }))} />
           </div>
         </Card>
-      </Step>
-    )
-  } else {
-    const m = minutes ?? 10
-    const themeText = themes.length === 0 ? 'Tous' : themes.length <= 2 ? themes.join(', ') : `${themes.slice(0, 2).join(', ')}, +${themes.length - 2}`
-    const row = (k: string, v: string, first = false) => (
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '14px 0', borderTop: first ? undefined : '1px solid var(--line)' }}>
-        <span style={{ color: 'var(--ink2)' }}>{k}</span><b style={{ fontWeight: 600, textAlign: 'right' }}>{v}</b>
+      </>,
+    },
+  }
+
+  if (step >= 2 && step <= 4) {
+    const m = middle[step]
+    return (
+      <div key="steps" className={`layer ${from === 1 ? 'push-in' : from === 5 ? 'pop-in' : ''}`} style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {header}
+        <div style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+          <div key={step} className={dir === 'fwd' ? 'push-in' : 'pop-in'} style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '32px 20px 32px', background: 'var(--bg)' }}>
+            <h1 className="h1">{m.title}</h1>
+            <p style={{ fontSize: 17, color: 'var(--ink2)', marginTop: 12 }}>{m.sub}</p>
+            <div style={{ marginTop: 24 }}>{m.body}</div>
+          </div>
+        </div>
+        <div style={{ flex: 'none', padding: '0 20px calc(52px + var(--bottom))' }}>
+          <Btn kind={m.ready ? 'primary' : 'disabled'} onClick={() => go(step + 1)}>Continuer</Btn>
+        </div>
       </div>
     )
-    content = (
+  }
+
+  if (step === 1) {
+    return (
+      <div key="s1" className={`layer ${from === 2 ? 'pop-in' : ''}`}>
+        <main style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', padding: 'var(--top) 20px calc(52px + var(--bottom))' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+            <img className="an-drop" src={panda} alt="Gaston" style={{ width: 190, marginBottom: 32 }} />
+            <h1 className="h1 an-pop" style={{ fontSize: 32 }}>Salut, {NAME}.</h1>
+            <p className="an-up" style={{ animationDelay: '1s', fontSize: 17, color: 'var(--ink2)', marginTop: 14, maxWidth: 310 }}>
+              Ici, tu lis du vrai français, tu gardes les mots qui te manquent et tu les révises quelques minutes par jour.
+            </p>
+          </div>
+          <div className="an-up" style={{ animationDelay: '1.9s' }}><Btn onClick={() => go(2)}>Commencer</Btn></div>
+        </main>
+      </div>
+    )
+  }
+
+  const m = minutes ?? 10
+  const themeText = themes.length === 0 ? 'Tous' : themes.length <= 2 ? themes.join(', ') : `${themes.slice(0, 2).join(', ')}, +${themes.length - 2}`
+  const row = (k: string, v: string, first = false) => (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '14px 0', borderTop: first ? undefined : '1px solid var(--line)' }}>
+      <span style={{ color: 'var(--ink2)' }}>{k}</span><b style={{ fontWeight: 600, textAlign: 'right' }}>{v}</b>
+    </div>
+  )
+  return (
+    <div key="s5" className="layer push-in">
       <main style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', padding: 'var(--top) 20px calc(52px + var(--bottom))' }}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center' }}>
           <img className="an-drop" src={panda} alt="Gaston" style={{ width: 170, alignSelf: 'center', marginBottom: 28 }} />
@@ -146,8 +149,6 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         </div>
         <div className="an-up" style={{ animationDelay: '2.6s', marginTop: 24 }}><Btn onClick={finish}>Commencer</Btn></div>
       </main>
-    )
-  }
-
-  return <div key={step} className={`layer ${step === 1 ? '' : anim}`}>{content}</div>
+    </div>
+  )
 }

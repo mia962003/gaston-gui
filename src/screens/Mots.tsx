@@ -4,7 +4,7 @@ import { ListFilter, Plus, Search, SearchX, X } from 'lucide-react'
 import panda from '../assets/panda.svg'
 import { db, norm, wordKey, type Word } from '../db'
 import { SheetFrame, useNav } from '../nav'
-import { Btn, Card, TabHeader } from '../ui/kit'
+import { Btn, Card, CheckBox, RadioDot, TabHeader } from '../ui/kit'
 import { Tag } from '../ui/Tag'
 import { FicheMot, WordForm, motsLabel, usePacksWithCounts } from '../sheets/WordSheets'
 
@@ -59,17 +59,13 @@ function FilterSheet({ sort, packs, onApply }: { sort: Sort; packs: string[]; on
   const check = (key: string, label: string, on: boolean, onClick: () => void) => (
     <button key={key} type="button" role="checkbox" aria-checked={on} onClick={onClick} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', textAlign: 'left' }}>
       <span style={{ flex: 1 }}>{label}</span>
-      <span style={{ width: 22, height: 22, borderRadius: 7, display: 'grid', placeItems: 'center', ...(on ? { background: 'var(--blue)', color: '#fff' } : { boxShadow: 'inset 0 0 0 2px var(--muted)' }) }}>
-        {on && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}
-      </span>
+      <CheckBox on={on} />
     </button>
   )
   const radio = (v: Sort) => (
     <button key={v} type="button" role="radio" aria-checked={s === v} onClick={() => setS(v)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', textAlign: 'left' }}>
       <span style={{ flex: 1 }}>{SORT_LABEL[v]}</span>
-      <span style={{ width: 22, height: 22, borderRadius: 999, boxShadow: `inset 0 0 0 2px ${s === v ? 'var(--blue)' : 'var(--muted)'}`, display: 'grid', placeItems: 'center' }}>
-        {s === v && <span style={{ width: 11, height: 11, borderRadius: 999, background: 'var(--blue)' }} />}
-      </span>
+      <RadioDot on={s === v} />
     </button>
   )
   const section = (title: string, children: ReactNode, first = false) => (
