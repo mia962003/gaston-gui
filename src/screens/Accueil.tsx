@@ -7,23 +7,10 @@ import { db } from '../db'
 import { dayKey, longDate, streak, weekDone, weekIndex } from '../dates'
 import { useNav } from '../nav'
 import { wordOfTheDay } from '../data/packs'
+import { PandaCard } from '../ui/PandaCard'
+import { useQueue } from '../queue'
 
 const SECONDS_PER_CARD = 15
-
-function PandaCard({ title, text, extra }: { title?: string; text: string; extra?: string }) {
-  // flat card with the panda on the left: first launch and "révisions faites"
-  return (
-    <div style={{ borderRadius: title ? 28 : 22, padding: title ? 20 : '16px 18px', display: 'flex', alignItems: 'center', gap: 16,
-      background: title ? 'linear-gradient(160deg,#E2EAFF,#C4D4FF)' : '#E4EBFF', boxShadow: title ? '0 8px 24px rgba(25,51,158,.1)' : undefined }}>
-      <img src={panda} alt="Gaston" style={{ width: 88, height: 80, flex: 'none' }} />
-      <div>
-        {title && <h2 className="h2" style={{ fontSize: 22 }}>{title}</h2>}
-        <p style={{ fontSize: title ? 15 : 16, lineHeight: title ? 1.45 : 1.4, color: title ? 'var(--ink2)' : 'var(--ink)', marginTop: title ? 6 : 0 }}>{text}</p>
-        {extra && <p style={{ fontSize: 15, lineHeight: 1.4, color: 'var(--ink2)', marginTop: 4 }}>{extra}</p>}
-      </div>
-    </div>
-  )
-}
 
 function Ring({ pct }: { pct: number }) {
   return (
@@ -37,13 +24,13 @@ function Ring({ pct }: { pct: number }) {
 export function Accueil() {
   const nav = useNav()
   const total = useLiveQuery(() => db.words.count(), [])
-  const due = useLiveQuery(() => db.words.where('due').belowOrEqual(Date.now()).count(), [])
+  const q = useQueue()
   const days = useLiveQuery(() => db.days.toArray(), [])
   const motDuJour = wordOfTheDay()
   const saved = useLiveQuery(() => db.words.where('fr').equals(motDuJour.fr).count(), [motDuJour.fr])
   const [justAdded, setJustAdded] = useState(false)
   // wait for the data so the first card shown is the right one (no flash of the empty state)
-  if (total === undefined || due === undefined || days === undefined || saved === undefined) return null
+  if (total === undefined || q === undefined || days === undefined || saved === undefined) return null
 
   const today = days.find(d => d.date === dayKey())
   const addMot = async () => {
@@ -55,7 +42,8 @@ export function Accueil() {
   let hero
   if (total === 0) {
     hero = <PandaCard title="Rien à réviser !" text="Lis des posts et des actus pour trouver de nouveaux mots, ou découvre les packs." />
-  } else if (due > 0) {
+  } else if (q.total > 0) {
+    const due = q.total
     const reviewed = today?.reviewed ?? 0
     const pct = Math.round((reviewed / (reviewed + due)) * 100)
     const min = Math.max(1, Math.round((due * SECONDS_PER_CARD) / 60))

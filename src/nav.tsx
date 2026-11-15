@@ -16,6 +16,8 @@ interface Nav {
   openSheet: (content: ReactNode) => void
   closeSheet: () => void
   toast: (text: string) => void
+  tabsHidden: boolean
+  hideTabs: (hidden: boolean) => void
 }
 
 const Ctx = createContext<Nav | null>(null)
@@ -27,6 +29,7 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
   const [sheet, setSheet] = useState<ReactNode | null>(null)
   const [sheetOut, setSheetOut] = useState(false)
   const [toastText, setToastText] = useState<string | null>(null)
+  const [tabsHidden, hideTabs] = useState(false)
   const seq = useRef(0)
   const toastTimer = useRef<number | undefined>(undefined)
 
@@ -46,7 +49,7 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
     toastTimer.current = window.setTimeout(() => setToastText(null), 2600)
   }, [])
 
-  const nav: Nav = { tab, setTab, stack, push, pop, openSheet, closeSheet, toast }
+  const nav: Nav = { tab, setTab, stack, push, pop, openSheet, closeSheet, toast, tabsHidden, hideTabs }
   return (
     <Ctx.Provider value={nav}>
       {children(

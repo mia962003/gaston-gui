@@ -14,7 +14,7 @@ export function SoonTab({ title, sub }: { title: string; sub?: string }) {
 export function SoonPage({ title }: { title: string }) {
   const nav = useNav()
   return (
-    <main className="page no-tabs">
+    <main className="page">
       <SubHeader title={title} onBack={nav.pop} />
       <p className="ink2" style={{ textAlign: 'center', marginTop: 24 }}>Cet écran arrive dans la prochaine version.</p>
     </main>

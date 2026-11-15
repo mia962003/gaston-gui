@@ -64,6 +64,12 @@ export interface Day {
   date: string          // YYYY-MM-DD, local time
   reviewed: number
   done: boolean         // finished the day's review
+  newSeen?: number      // new words introduced that day
+}
+
+// Gaston packs (themes and the big lists) he has already added
+export async function addedGastonPacks(): Promise<string[]> {
+  return ((await db.kv.get('gastonAdded'))?.value as string[] | undefined) ?? []
 }
 
 export interface Settings {

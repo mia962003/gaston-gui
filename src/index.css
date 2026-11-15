@@ -43,7 +43,7 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; }
 input[type=search] { -webkit-appearance: none; appearance: none; }
 
 /* the app is designed at 390px wide: on a computer it sits in a phone-width column */
-.app { position: relative; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--bg); }
+.app { position: relative; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--bg); transform: translateZ(0); /* fixed bars stay inside the app column */ }
 .layer { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; background: var(--bg); -webkit-overflow-scrolling: touch; }
 .layer.white { background: #fff; }
 .page { padding: var(--top) 20px calc(106px + var(--bottom)); min-height: 100%; }
@@ -70,7 +70,7 @@ input[type=search] { -webkit-appearance: none; appearance: none; }
 .round.grey { background: var(--grey); box-shadow: none; }
 
 /* tab bar */
-.tabbar { position: absolute; left: 12px; right: 12px; bottom: calc(12px + var(--bottom)); height: 70px; z-index: 30; background: #fff; border-radius: 26px; box-shadow: 0 2px 4px rgba(20,40,120,.06), 0 16px 40px rgba(25,51,158,.16); display: grid; grid-template-columns: repeat(5, 1fr); padding: 7px; }
+.tabbar { position: absolute; left: 12px; right: 12px; bottom: calc(12px + var(--bottom)); height: 70px; z-index: 36; background: #fff; border-radius: 26px; box-shadow: 0 2px 4px rgba(20,40,120,.06), 0 16px 40px rgba(25,51,158,.16); display: grid; grid-template-columns: repeat(5, 1fr); padding: 7px; }
 .tab { position: relative; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted); }
 .tab.on { background: var(--t50); color: var(--navy); }
 .badge { position: absolute; top: 4px; right: 14px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }

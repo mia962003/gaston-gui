@@ -1,37 +1,41 @@
 import { useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { NavProvider, useNav, type Route } from './nav'
-import { db, ensureStarterPacks, getSettings, keepDataSafe } from './db'
+import { ensureStarterPacks, getSettings, keepDataSafe } from './db'
 import { TabBar } from './ui/TabBar'
+import { useQueue } from './queue'
 import { Onboarding } from './screens/Onboarding'
 import { Accueil } from './screens/Accueil'
 import { SoonPage, SoonTab } from './screens/Soon'
 import { Mots, MotsFab } from './screens/Mots'
+import { Cartes, ChoisirMots, MonPack, TousLesPacks } from './screens/Cartes'
 
 function renderRoute(r: Route) {
   switch (r.name) {
     case 'Revision': return <SoonPage title="Révision" />
     case 'NouveauMot': return <SoonPage title="Nouveau mot" />
+    case 'TousLesPacks': return <TousLesPacks />
+    case 'MonPack': return <MonPack packId={r.props!.packId as string} />
+    case 'ChoisirMots': return <ChoisirMots packId={r.props!.packId as string} />
     default: return <SoonPage title={r.name} />
   }
 }
 
 function Shell({ overlays }: { overlays: React.ReactNode }) {
   const nav = useNav()
-  const due = useLiveQuery(() => db.words.where('due').belowOrEqual(Date.now()).count(), [], 0)
+  const q = useQueue()
   let content
   switch (nav.tab) {
     case 'Accueil': content = <Accueil />; break
     case 'Lire': content = <SoonTab title="Lire" sub="Des posts et des articles en français" />; break
     case 'Mots': content = <Mots />; break
-    case 'Cartes': content = <SoonTab title="Cartes" />; break
+    case 'Cartes': content = <Cartes />; break
     case 'Profil': content = <SoonTab title="Profil" />; break
   }
   return (
     <>
       <div className="layer" key={nav.tab}>{content}</div>
       {nav.tab === 'Mots' && <MotsFab />}
-      <TabBar active={nav.tab} onChange={nav.setTab} due={due} />
+      {!nav.tabsHidden && <TabBar active={nav.tab} onChange={nav.setTab} due={q?.total ?? 0} />}
       {overlays}
     </>
   )

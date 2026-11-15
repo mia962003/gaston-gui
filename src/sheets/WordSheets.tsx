@@ -206,20 +206,21 @@ export function ChoosePack({ selected, onPick, onBack, title = 'Choisir un pack'
 
 const NEW_PACK_LOOKS: [string, Tone][] = [['bookmark', 'pink'], ['trophy', 'purple'], ['folder', 'green'], ['bookmark', 'amber'], ['folder', 'teal'], ['trophy', 'red']]
 
-export function CreatePack({ onDone }: { onDone: (id: string | null) => void }) {
-  const [name, setName] = useState('')
+export function CreatePack({ onDone, pack }: { onDone: (id: string | null) => void; pack?: Pack }) {
+  const [name, setName] = useState(pack?.name ?? '')
   const packs = useLiveQuery(() => db.packs.toArray(), [], [])
-  const taken = packs.some(p => p.name.toLowerCase() === name.trim().toLowerCase())
+  const taken = packs.some(p => p.id !== pack?.id && p.name.toLowerCase() === name.trim().toLowerCase())
   const ready = name.trim() && !taken
   const create = async () => {
     if (!ready) return
+    if (pack) { await db.packs.update(pack.id, { name: name.trim() }); onDone(pack.id); return }
     const [icon, tone] = NEW_PACK_LOOKS[packs.length % NEW_PACK_LOOKS.length]
     const id = `p${Date.now().toString(36)}`
     await db.packs.add({ id, name: name.trim(), kind: 'mine', icon, tone, createdAt: Date.now() })
     onDone(id)
   }
   return (
-    <SheetFrame title="Créer un pack" footer={<Btn kind={ready ? 'primary' : 'disabled'} onClick={create}>Créer le pack</Btn>}>
+    <SheetFrame title={pack ? 'Renommer le pack' : 'Créer un pack'} footer={<Btn kind={ready ? 'primary' : 'disabled'} onClick={create}>{pack ? 'Enregistrer' : 'Créer le pack'}</Btn>}>
       <label style={{ display: 'block' }}>
         <b style={{ fontWeight: 600, fontSize: 15 }}>Nom</b>
         <span style={{ marginTop: 8, height: 50, borderRadius: 14, background: taken ? '#fff' : 'var(--t50)', padding: '0 14px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: taken ? '0 0 0 2px var(--red)' : undefined }}>
@@ -230,7 +231,7 @@ export function CreatePack({ onDone }: { onDone: (id: string | null) => void }) 
       </label>
       {taken
         ? <Err>Tu as déjà un pack qui s’appelle comme ça.</Err>
-        : <p className="muted" style={{ fontSize: 14, marginTop: 12 }}>Le pack démarre vide. Ajoute des mots depuis Mes mots, ou complète-le avec un pack de Gaston.</p>}
+        : !pack && <p className="muted" style={{ fontSize: 14, marginTop: 12 }}>Le pack démarre vide. Ajoute des mots depuis Mes mots, ou complète-le avec un pack de Gaston.</p>}
     </SheetFrame>
   )
 }
