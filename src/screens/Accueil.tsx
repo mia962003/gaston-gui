@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Check, Plus, Search } from 'lucide-react'
 import panda from '../assets/panda.svg'
@@ -29,6 +29,15 @@ export function Accueil() {
   const motDuJour = wordOfTheDay()
   const savedWord = useLiveQuery(async () => (await db.words.where('fr').equals(motDuJour.fr).first()) ?? null, [motDuJour.fr])
   const [justAdded, setJustAdded] = useState(false)
+  // Keep the mot du jour card exactly where it is on screen when the cards above change size
+  const anchor = useRef<HTMLDivElement>(null)
+  const anchorTop = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (anchorTop.current === null || !anchor.current) return
+    const delta = anchor.current.getBoundingClientRect().top - anchorTop.current
+    const scroller = anchor.current.closest('.layer')
+    if (delta && scroller) scroller.scrollTop += delta
+  })
   // wait for the data so the first card shown is the right one (no flash of the empty state)
   if (total === undefined || q === undefined || days === undefined || savedWord === undefined) return null
   const saved = savedWord ? 1 : 0
@@ -37,6 +46,9 @@ export function Accueil() {
   // tapping again undoes it, as long as he hasn't started learning the word
   const canUndo = !!savedWord && savedWord.source === 'jour' && !savedWord.srs
   const toggleMot = async () => {
+    // hold the card in place while the data updates (a few renders), then let go
+    anchorTop.current = anchor.current?.getBoundingClientRect().top ?? null
+    window.setTimeout(() => { anchorTop.current = null }, 1000)
     if (savedWord) {
       if (!canUndo) return
       await db.words.delete(savedWord.id!)
@@ -81,7 +93,7 @@ export function Accueil() {
         <b style={{ flex: 1, fontWeight: 600 }}>Chercher un nouveau mot</b>
         <span style={{ width: 36, height: 36, borderRadius: 999, background: 'var(--navy)', color: '#fff', display: 'grid', placeItems: 'center' }}><ArrowRight size={18} /></span>
       </button>
-      <Card style={{ marginTop: 16 }}>
+      <div ref={anchor}><Card style={{ marginTop: 16 }}>
         <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)', marginBottom: 2 }}>Le mot du jour</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div className="title" style={{ fontSize: 30, lineHeight: 1.15, color: 'var(--blue)' }}>{motDuJour.fr}</div>
@@ -96,7 +108,7 @@ export function Accueil() {
             ? <><span key="ok" className={justAdded ? 'pop' : undefined} style={{ display: 'grid' }}><Check size={20} strokeWidth={2.5} /></span>Ajouté à mes cartes</>
             : <><Plus size={20} />Ajouter à mes cartes</>}
         </button>
-      </Card>
+      </Card></div>
     </main>
   )
 }
