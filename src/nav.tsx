@@ -13,6 +13,7 @@ interface Nav {
   stack: Route[]
   push: (name: string, props?: Record<string, unknown>) => void
   pop: () => void
+  replace: (name: string, props?: Record<string, unknown>) => void
   openSheet: (content: ReactNode) => void
   closeSheet: () => void
   toast: (text: string) => void
@@ -28,7 +29,8 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
   const [stack, setStack] = useState<Route[]>([])
   const [sheet, setSheet] = useState<ReactNode | null>(null)
   const [sheetOut, setSheetOut] = useState(false)
-  const [toastText, setToastText] = useState<string | null>(null)
+  // each toast is its own card: a new one drops in while the previous one slides away
+  const [toasts, setToasts] = useState<{ id: number; text: string; out?: boolean; late?: boolean }[]>([])
   const [tabsHidden, hideTabs] = useState(false)
   const seq = useRef(0)
   const toastTimer = useRef<number | undefined>(undefined)
@@ -41,15 +43,23 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
     setStack(s => s.length ? s.map((r, i) => i === s.length - 1 ? { ...r, leaving: true } : r) : s)
     window.setTimeout(() => setStack(s => s.filter(r => !r.leaving)), 280)
   }, [])
+  const replace = useCallback((name: string, props?: Record<string, unknown>) => {
+    setStack(s => [...s.slice(0, -1), { name, props, key: ++seq.current }])
+  }, [])
   const openSheet = useCallback((content: ReactNode) => { setSheetOut(false); setSheet(content) }, [])
   const closeSheet = useCallback(() => { setSheetOut(true); window.setTimeout(() => { setSheet(null); setSheetOut(false) }, 250) }, [])
   const toast = useCallback((text: string) => {
     window.clearTimeout(toastTimer.current)
-    setToastText(text)
-    toastTimer.current = window.setTimeout(() => setToastText(null), 2600)
+    const id = ++seq.current
+    setToasts(ts => [...ts.map(t => ({ ...t, out: true })), { id, text, late: ts.some(t => !t.out) }])
+    window.setTimeout(() => setToasts(ts => ts.filter(t => !t.out)), 260)
+    toastTimer.current = window.setTimeout(() => {
+      setToasts(ts => ts.map(t => ({ ...t, out: true })))
+      window.setTimeout(() => setToasts(ts => ts.filter(t => !t.out)), 260)
+    }, 2600)
   }, [])
 
-  const nav: Nav = { tab, setTab, stack, push, pop, openSheet, closeSheet, toast, tabsHidden, hideTabs }
+  const nav: Nav = { tab, setTab, stack, push, pop, replace, openSheet, closeSheet, toast, tabsHidden, hideTabs }
   return (
     <Ctx.Provider value={nav}>
       {children(
@@ -66,7 +76,7 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
               </section>
             </>
           )}
-          {toastText && <div className="toast" role="status">{toastText}</div>}
+          {toasts.map(t => <div key={t.id} className={`toast ${t.out ? 'out' : ''}`} style={t.late && !t.out ? { animationDelay: '.15s' } : undefined} role="status">{t.text}</div>)}
         </>
       )}
     </Ctx.Provider>

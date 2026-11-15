@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { ChevronLeft, Check, Volume2, X, type LucideIcon } from 'lucide-react'
 import croissant from '../assets/croissant.svg'
+import { useSettings } from '../db'
 
 type BtnKind = 'primary' | 'secondary' | 'disabled' | 'danger' | 'ghost'
 
@@ -46,11 +47,15 @@ export function Lang({ l }: { l: 'PT' | 'EN' }) {
   return <span style={{ height: 20, padding: '0 6px', borderRadius: 4, background: 'var(--grey)', color: 'var(--muted)', fontSize: 11, fontWeight: 700, letterSpacing: '.4px', display: 'inline-flex', alignItems: 'center', flex: 'none' }}>{l}</span>
 }
 
-export function Translations({ pt, en, size = 17 }: { pt: string; en: string; size?: number }) {
-  const row = (l: 'PT' | 'EN', t: string, mt: number) => (
+// Shows Portuguese then English, or only one of them if he chose so in Profil
+export function Translations({ pt, en, size = 17, ptNode, enNode }: { pt: string; en: string; size?: number; ptNode?: ReactNode; enNode?: ReactNode }) {
+  const show = useSettings()?.translations ?? 'both'
+  if (show === 'pt' && pt) en = ''
+  if (show === 'en' && en) pt = ''
+  const row = (l: 'PT' | 'EN', t: ReactNode, mt: number) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: mt, fontSize: size, fontWeight: 500 }}><Lang l={l} /><span>{t}</span></div>
   )
-  return <>{pt && row('PT', pt, 0)}{en && row('EN', en, pt ? 6 : 0)}</>
+  return <>{pt && row('PT', ptNode ?? pt, 0)}{en && row('EN', enNode ?? en, pt ? 6 : 0)}</>
 }
 
 export function Pos({ children, size = 15 }: { children: ReactNode; size?: number }) {
@@ -81,13 +86,13 @@ export function CloseBtn({ onClick }: { onClick: () => void }) {
 }
 
 /* streak: the week runs Monday to Sunday */
-export function Week({ done, todayIndex, size = 34 }: { done: boolean[]; todayIndex: number; size?: number }) {
+export function Week({ done, todayIndex, size = 34, celebrate }: { done: boolean[]; todayIndex: number; size?: number; celebrate?: boolean }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 4 }}>
       {'LMMJVSD'.split('').map((d, i) => {
         const base: CSSProperties = { width: size, height: size, borderRadius: 999, display: 'grid', placeItems: 'center' }
         let dot
-        if (done[i] && i === todayIndex) dot = <span style={{ ...base, background: 'var(--blue)', color: '#fff' }}><Check size={16} /></span>
+        if (done[i] && i === todayIndex) dot = <span className={celebrate ? 'fin-d' : undefined} style={{ ...base, position: 'relative', background: 'var(--blue)', color: '#fff' }}><Check size={16} /></span>
         else if (done[i]) dot = <span style={{ ...base, background: '#D6E1FF', color: 'var(--navy)' }}><Check size={16} /></span>
         else if (i === todayIndex) dot = <span style={{ ...base, background: '#fff', boxShadow: 'inset 0 0 0 2px var(--blue)' }} />
         else dot = <span style={{ ...base, background: 'var(--t50)' }} />
@@ -101,14 +106,14 @@ export function Week({ done, todayIndex, size = 34 }: { done: boolean[]; todayIn
   )
 }
 
-export function StreakCard({ streak, week, todayIndex, style }: { streak: number; week: boolean[]; todayIndex: number; style?: CSSProperties }) {
+export function StreakCard({ streak, week, todayIndex, style, celebrate }: { streak: number; week: boolean[]; todayIndex: number; style?: CSSProperties; celebrate?: boolean }) {
   const title = streak === 0 ? 'Ta série commence' : `${streak} jour${streak > 1 ? 's' : ''} d'affilée`
   return (
     <Card style={style}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
         <img src={croissant} alt="" style={{ width: 44 }} /><h2 className="h2">{title}</h2>
       </div>
-      <Week done={week} todayIndex={todayIndex} />
+      <Week done={week} todayIndex={todayIndex} celebrate={celebrate} />
     </Card>
   )
 }
