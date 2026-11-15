@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Bell, ChevronRight, Download, Upload } from 'lucide-react'
+import { Bell, ChevronRight, Download, Map as MapIcon, Upload } from 'lucide-react'
 import { db, saveSettings, useSettings, type Settings } from '../db'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Card, Switch, TabHeader } from '../ui/kit'
@@ -128,6 +128,9 @@ export function Profil() {
       <Section title="Tes données">
         <Row first icon={<Download size={20} />} label="Sauvegarder mes mots" onClick={save} />
         <Row icon={<Upload size={20} />} label="Restaurer une sauvegarde" onClick={() => fileInput.current?.click()} />
+      </Section>
+      <Section title="Aide">
+        <Row first icon={<MapIcon size={20} />} label="Revoir le guide" onClick={() => nav.setGuide(true)} />
       </Section>
       <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={e => pick(e.target.files?.[0])} />
       <p className="muted" style={{ fontSize: 13, textAlign: 'center', marginTop: 24 }}>Gaston · version 0.1 · {motsLabel(stats)}</p>
