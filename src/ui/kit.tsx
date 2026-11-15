@@ -50,7 +50,7 @@ export function Translations({ pt, en, size = 17 }: { pt: string; en: string; si
   const row = (l: 'PT' | 'EN', t: string, mt: number) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: mt, fontSize: size, fontWeight: 500 }}><Lang l={l} /><span>{t}</span></div>
   )
-  return <>{row('PT', pt, 0)}{row('EN', en, 6)}</>
+  return <>{pt && row('PT', pt, 0)}{en && row('EN', en, pt ? 6 : 0)}</>
 }
 
 export function Pos({ children, size = 15 }: { children: ReactNode; size?: number }) {
