@@ -21,10 +21,44 @@ export interface Word {
 
 export interface Pack {
   id: string
-  name: string
+  name: string              // 16 characters at most
   kind: 'gaston' | 'mine'   // added from Gaston's packs, or made by him
+  icon: string              // see ui/packIcons.tsx
+  tone: string
   createdAt: number
 }
+
+// Every new install starts with these four packs, empty
+const STARTER_PACKS: Omit<Pack, 'createdAt'>[] = [
+  { id: 'verbes', name: 'Verbes', kind: 'mine', icon: 'zap', tone: 'purple' },
+  { id: 'adjectifs', name: 'Adjectifs', kind: 'mine', icon: 'sparkle', tone: 'amber' },
+  { id: 'adverbes', name: 'Adverbes', kind: 'mine', icon: 'gauge', tone: 'teal' },
+  { id: 'expressions', name: 'Expressions', kind: 'mine', icon: 'quote', tone: 'blue' },
+]
+
+// Which starter pack a new word goes to by default, from its type
+export function defaultPackFor(pos: string): string | null {
+  const p = pos.trim()
+  if (p.startsWith('v')) return 'verbes'
+  if (p.startsWith('adj')) return 'adjectifs'
+  if (p.startsWith('adv')) return 'adverbes'
+  if (p.startsWith('expr') || p.startsWith('loc')) return 'expressions'
+  return null
+}
+
+export async function ensureStarterPacks() {
+  if (await db.kv.get('starterPacks')) return
+  const now = Date.now()
+  await db.transaction('rw', db.packs, db.kv, async () => {
+    for (const [i, p] of STARTER_PACKS.entries()) if (!(await db.packs.get(p.id))) await db.packs.add({ ...p, createdAt: now + i })
+    await db.kv.put({ key: 'starterPacks', value: true })
+  })
+}
+
+// Accent- and case-insensitive key used for search and duplicates: "Élan" -> "elan"
+export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+// "la boulangerie" and "boulangerie" count as the same word
+export const wordKey = (fr: string) => norm(fr).replace(/^(le |la |les |l'|l’|un |une |des |se |s'|s’)/, '')
 
 export interface Day {
   date: string          // YYYY-MM-DD, local time

@@ -44,7 +44,7 @@ export function Accueil() {
 
   const addMot = async () => {
     await db.words.add({ ...motDuJour, packId: null, source: 'jour', createdAt: Date.now(), due: 0 })
-    nav.toast(`« ${motDuJour.fr} » a été ajouté à tes cartes.`)
+    nav.toast(`«\u00a0${motDuJour.fr}\u00a0» a été ajouté à tes cartes.`)
   }
 
   let hero
