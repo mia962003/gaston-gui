@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Check, Plus, Search } from 'lucide-react'
 import panda from '../assets/panda.svg'
 import { Btn, Card, Pos, SpeakBtn, StreakCard, TabHeader, Translations } from '../ui/kit'
-import { db } from '../db'
+import { db, defaultPackFor } from '../db'
 import { dayKey, longDate, streak, weekDone, weekIndex } from '../dates'
 import { useNav } from '../nav'
 import { wordOfTheDay } from '../data/packs'
@@ -27,16 +27,25 @@ export function Accueil() {
   const q = useQueue()
   const days = useLiveQuery(() => db.days.toArray(), [])
   const motDuJour = wordOfTheDay()
-  const saved = useLiveQuery(() => db.words.where('fr').equals(motDuJour.fr).count(), [motDuJour.fr])
+  const savedWord = useLiveQuery(async () => (await db.words.where('fr').equals(motDuJour.fr).first()) ?? null, [motDuJour.fr])
   const [justAdded, setJustAdded] = useState(false)
   // wait for the data so the first card shown is the right one (no flash of the empty state)
-  if (total === undefined || q === undefined || days === undefined || saved === undefined) return null
+  if (total === undefined || q === undefined || days === undefined || savedWord === undefined) return null
+  const saved = savedWord ? 1 : 0
 
   const today = days.find(d => d.date === dayKey())
-  const addMot = async () => {
+  // tapping again undoes it, as long as he hasn't started learning the word
+  const canUndo = !!savedWord && savedWord.source === 'jour' && !savedWord.srs
+  const toggleMot = async () => {
+    if (savedWord) {
+      if (!canUndo) return
+      await db.words.delete(savedWord.id!)
+      nav.toast('Ce mot a été retiré de tes cartes.')
+      return
+    }
     setJustAdded(true)
-    await db.words.add({ ...motDuJour, packId: null, source: 'jour', createdAt: Date.now(), due: 0 })
-    nav.toast(`«\u00a0${motDuJour.fr}\u00a0» a été ajouté à tes cartes.`)
+    await db.words.add({ ...motDuJour, packId: defaultPackFor(motDuJour.pos), source: 'jour', createdAt: Date.now(), due: 0 })
+    nav.toast('Ce mot a été ajouté à tes cartes.')
   }
 
   let hero
@@ -80,10 +89,11 @@ export function Accueil() {
         </div>
         {motDuJour.pos && <div style={{ marginTop: 4 }}><Pos>{motDuJour.pos}</Pos></div>}
         <div style={{ margin: '16px 0' }}><Translations pt={motDuJour.pt} en={motDuJour.en} size={16} /></div>
-        <button type="button" className="btn" disabled={saved > 0} onClick={addMot}
-          style={{ background: saved > 0 ? 'var(--t50)' : 'var(--navy)', color: saved > 0 ? 'var(--navy)' : '#fff', transition: 'background .35s, color .35s, transform .15s', cursor: saved > 0 ? 'default' : undefined }}>
-          {saved > 0
-            ? <><span key="ok" className={justAdded ? 'pop' : undefined} style={{ display: 'grid' }}><Check size={20} /></span>Dans tes cartes</>
+        <button type="button" className="btn" onClick={toggleMot} aria-pressed={saved > 0}
+          style={{ background: saved ? 'var(--t50)' : 'var(--navy)', color: saved ? 'var(--navy)' : '#fff', boxShadow: saved ? 'inset 0 0 0 1.5px var(--blue)' : 'none',
+            transition: 'background .3s, color .3s, box-shadow .3s, transform .15s', cursor: saved && !canUndo ? 'default' : undefined }}>
+          {saved
+            ? <><span key="ok" className={justAdded ? 'pop' : undefined} style={{ display: 'grid' }}><Check size={20} strokeWidth={2.5} /></span>Ajouté à mes cartes</>
             : <><Plus size={20} />Ajouter à mes cartes</>}
         </button>
       </Card>

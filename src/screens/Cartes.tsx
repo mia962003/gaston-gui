@@ -76,22 +76,23 @@ export function GastonPackSheet({ id }: { id: string }) {
   const [busy, setBusy] = useState(false)
   const add = async () => {
     setBusy(true)
-    const n = await addGastonPack(id)
+    await addGastonPack(id)
     nav.closeSheet()
-    nav.toast(boost
-      ? `${motsLabel(n)} ${n > 1 ? 'ont été ajoutés' : 'a été ajouté'} à tes ${boost.into}.`
-      : `Le pack « ${gp.name} » a été ajouté avec ${motsLabel(n)}.`)
+    nav.toast(boost ? 'Ces mots ont été ajoutés à ton pack.' : `Le pack « ${gp.name} » a été ajouté.`)
   }
   return (
     <SheetFrame footer={added
       ? <Btn kind="secondary" icon={Check} disabled>Déjà dans tes packs</Btn>
-      : <Btn icon={Plus} onClick={add} disabled={busy}>{boost ? `Ajouter à mes ${boost.into}` : 'Ajouter le pack'}</Btn>}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <PackIcon icon={icon} tone={tone} size={64} />
-        <div><h2 className="title" style={{ fontSize: 24, lineHeight: 1.2 }}>{gp.name}</h2><span style={{ fontSize: 15, color: 'var(--muted)' }}>{motsLabel(gp.words.length)}</span></div>
-      </div>
-      {gp.description && <p className="ink2" style={{ fontSize: 15, marginTop: 16 }}>{gp.description}</p>}
-      <div style={{ marginTop: 16, borderRadius: 18, boxShadow: 'inset 0 0 0 1px var(--line)', padding: '0 18px' }}>
+      : <Btn icon={Plus} onClick={add} disabled={busy}>{boost ? `Ajouter à mes ${boost.into}` : 'Ajouter le pack'}</Btn>}
+      // the pack's name and description stay put; only the list of words scrolls
+      header={<div style={{ paddingBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <PackIcon icon={icon} tone={tone} size={64} />
+          <div><h2 className="title" style={{ fontSize: 24, lineHeight: 1.2 }}>{gp.name}</h2><span style={{ fontSize: 15, color: 'var(--muted)' }}>{motsLabel(gp.words.length)}</span></div>
+        </div>
+        {gp.description && <p className="ink2" style={{ fontSize: 15, marginTop: 16 }}>{gp.description}</p>}
+      </div>}>
+      <div style={{ borderRadius: 18, boxShadow: 'inset 0 0 0 1px var(--line)', padding: '0 18px' }}>
         {gp.words.map((w, i) => (
           <div key={w.fr} style={{ padding: '11px 0', borderTop: i ? '1px solid var(--line)' : undefined }}>
             <b style={{ display: 'block', fontWeight: 600 }}>{w.fr}</b>
@@ -132,7 +133,13 @@ export function Cartes() {
 
   // show the theme packs he doesn't have yet first
   const grid = [...THEME_PACKS].sort((a, b) => Number(added.includes(a.id)) - Number(added.includes(b.id))).slice(0, 4)
-  const createPack = () => nav.openSheet(<CreatePack onDone={id => { nav.closeSheet(); if (id) nav.push('MonPack', { packId: id }) }} />)
+  const createPack = () => nav.openSheet(<CreatePack onDone={async id => {
+    nav.closeSheet()
+    if (!id) return
+    const p = await db.packs.get(id)
+    nav.toast(`Le pack « ${p?.name} » a été créé.`)
+    nav.push('MonPack', { packId: id })
+  }} />)
 
   return (
     <main className="page">
@@ -218,7 +225,7 @@ function PackOptions({ pack }: { pack: Pack }) {
   return (
     <SheetFrame title={pack.name}>
       {row(<Plus size={20} color="var(--navy)" />, 'Ajouter des mots', () => { nav.closeSheet(); nav.push('ChoisirMots', { packId: pack.id }) }, false, true)}
-      {row(<Pencil size={20} color="var(--navy)" />, 'Renommer le pack', () => nav.openSheet(<CreatePack pack={pack} onDone={() => { nav.closeSheet(); nav.toast('Le pack a été renommé.') }} />))}
+      {row(<Pencil size={20} color="var(--navy)" />, 'Renommer le pack', () => nav.openSheet(<CreatePack pack={pack} onDone={() => { nav.closeSheet(); nav.toast('Tes modifications sont enregistrées.') }} />))}
       {row(<Trash2 size={20} />, 'Supprimer le pack', () => nav.openSheet(<DeletePack pack={pack} />), true)}
     </SheetFrame>
   )
@@ -229,7 +236,7 @@ function DeletePack({ pack }: { pack: Pack }) {
   const del = async () => {
     await deletePack(pack.id)
     nav.closeSheet(); nav.pop()
-    nav.toast(`Le pack « ${pack.name} » a été supprimé. Ses mots sont toujours dans Mes mots.`)
+    nav.toast(`Le pack « ${pack.name} » a été supprimé.`)
   }
   return (
     <SheetFrame footer={<><Btn kind="danger" onClick={del}>Supprimer le pack</Btn><Btn kind="secondary" style={{ marginTop: 12 }} onClick={nav.closeSheet}>Annuler</Btn></>}>
@@ -272,12 +279,11 @@ export function MonPack({ packId }: { packId: string }) {
         onPick={async id => {
           if (!id) return
           await moveWords(sel, id); nav.closeSheet(); setSel(null)
-          const to = await db.packs.get(id)
-          nav.toast(`${motsLabel(sel.length)} ${sel.length > 1 ? 'ont été déplacés' : 'a été déplacé'} vers « ${to?.name} ».`)
+          nav.toast('Les mots ont été déplacés.')
         }} />)
     const remove = async () => {
       await moveWords(sel, null); setSel(null)
-      nav.toast(`${motsLabel(sel.length)} ${sel.length > 1 ? 'ont été retirés' : 'a été retiré'} du pack. Tu les retrouves dans Mes mots.`)
+      nav.toast('Les mots ont été retirés du pack.')
     }
     return (
       <>
@@ -367,7 +373,7 @@ export function ChoisirMots({ packId }: { packId: string }) {
   const toggle = (id: number) => setSel(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id])
   const add = async () => {
     await moveWords(sel, packId); nav.pop()
-    nav.toast(`${motsLabel(sel.length)} ${sel.length > 1 ? 'ont été ajoutés' : 'a été ajouté'} à « ${pack.name} ».`)
+    nav.toast('Ces mots ont été ajoutés au pack.')
   }
   return (
     <>

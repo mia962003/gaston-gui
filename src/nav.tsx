@@ -74,7 +74,7 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
 }
 
 // The inside of a sheet: optional title, a body that scrolls (with a fade only when it overflows), a footer that stays put.
-export function SheetFrame({ title, children, footer }: { title?: string; children: ReactNode; footer?: ReactNode }) {
+export function SheetFrame({ title, header, children, footer }: { title?: string; header?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   const body = useRef<HTMLDivElement>(null)
   const [over, setOver] = useState(false)
   useEffect(() => {
@@ -88,6 +88,7 @@ export function SheetFrame({ title, children, footer }: { title?: string; childr
   }, [])
   return (
     <>
+      {header && <div style={{ flex: 'none' }}>{header}</div>}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <div className="sheet-body" ref={body}>
           <div>

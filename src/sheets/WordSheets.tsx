@@ -59,7 +59,7 @@ function DeleteWord({ word }: { word: Word }) {
   const del = async () => {
     await db.words.delete(word.id!)
     nav.closeSheet()
-    nav.toast(`«\u00a0${word.fr}\u00a0» a été supprimé de tes cartes.`)
+    nav.toast('Le mot a été supprimé.')
   }
   return (
     <SheetFrame footer={<><Btn kind="danger" onClick={del}>Supprimer</Btn><Btn kind="secondary" style={{ marginTop: 12 }} onClick={() => nav.openSheet(<FicheMot id={word.id!} />)}>Annuler</Btn></>}>
@@ -143,11 +143,11 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
     if (editing) {
       await db.words.update(word!.id!, data)
       nav.openSheet(<FicheMot id={word!.id!} />)
-      nav.toast('Le mot a été modifié.')
+      nav.toast('Tes modifications sont enregistrées.')
     } else {
       await db.words.add({ ...data, pos: initial?.pos ?? '', source: 'hand', createdAt: Date.now(), due: 0 })
       nav.closeSheet()
-      nav.toast(`«\u00a0${data.fr}\u00a0» a été ajouté à tes cartes.`)
+      nav.toast('Ce mot a été ajouté à tes cartes.')
     }
   }
   // a typed word like "se réveiller" suggests the Verbes pack until a pack is picked by hand
