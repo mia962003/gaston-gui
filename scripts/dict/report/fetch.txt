@@ -1,0 +1,5 @@
+https://kaikki.org/frwiktionary/rawdata.html: 2 jsonl links: ['raw-wiktextract-data.jsonl', 'raw-wiktextract-data.jsonl.gz']
+https://kaikki.org/frwiktionary/Fran%C3%A7ais/index.html: 1 jsonl links: ['kaikki.org-dictionary-Fran%C3%A7ais.jsonl']
+https://kaikki.org/frwiktionary/index.html: 0 jsonl links: []
+OK https://kaikki.org/frwiktionary/Fran%C3%A7ais/kaikki.org-dictionary-Fran%C3%A7ais.jsonl (3066 MB)
+source: https://kaikki.org/frwiktionary/Fran%C3%A7ais/kaikki.org-dictionary-Fran%C3%A7ais.jsonl
