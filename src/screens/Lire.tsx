@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Ellipsis, ExternalLink, Info, ListFilter, Newspaper, RefreshCw, RotateCw, Users, WifiOff } from 'lucide-react'
-import { db } from '../db'
+import { ArrowRight, Ellipsis, ExternalLink, Info, ListFilter, Newspaper, RefreshCw, RotateCw, Users, WifiOff } from 'lucide-react'
+import { db, getSettings } from '../db'
 import { SheetFrame, useNav } from '../nav'
-import { Btn, Card, SubHeader, Switch, TabHeader } from '../ui/kit'
+import { Btn, Card, CheckBox, SubHeader, Switch, TabHeader } from '../ui/kit'
 import { PressText } from '../ui/PressText'
 import { ago, cachedFeed, fetchFeed, fetchThread, getLists, removeAccount, saveLists, syncAccounts, type Account, type Post } from '../bsky'
 import { dayKey } from '../dates'
+import { Tag } from '../ui/Tag'
+import { ALL_THEMES, SOURCES, cachedNews, fetchNews, getNewsPrefs, saveNewsPrefs, type Article, type NewsPrefs } from '../news'
 
 type Seg = 'Posts' | 'Actus'
 let lastSeg: Seg = 'Posts'
@@ -236,7 +238,7 @@ export function Lire() {
       <TabHeader title="Lire" sub="Des posts et des articles en français" />
       <Segmented value={seg} onChange={change} />
       <Tip />
-      {seg === 'Posts' ? <Posts /> : <Empty icon={<Newspaper size={32} />} title="Les actus arrivent bientôt" text="Les articles en français seront là dans la prochaine version." />}
+      {seg === 'Posts' ? <Posts /> : <Actus />}
     </main>
   )
 }
@@ -257,6 +259,126 @@ export function PostPage({ uri }: { uri: string }) {
         {data.replies.length > 0 && <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--muted)', margin: '24px 0 0' }}>{data.replies.length} réponse{data.replies.length > 1 ? 's' : ''}</p>}
         {data.replies.map(r => <PostCard key={r.uri} p={r} mt={12} showMenu={false} />)}
       </>}
+    </main>
+  )
+}
+
+/* ---------- Actus ---------- */
+
+let memNews: { list: Article[]; at: number } | null = null
+const srcOf = (id: string) => SOURCES.find(s => s.id === id)!
+
+function SourceLine({ a }: { a: Article }) {
+  const s = srcOf(a.source)
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>
+      <span style={{ width: 22, height: 22, borderRadius: 7, background: s.color, color: '#fff', fontWeight: 700, fontSize: 12, display: 'grid', placeItems: 'center' }}>{s.letter}</span>
+      {s.name} · {ago(a.date)}
+    </div>
+  )
+}
+
+function ArticleCard({ a, mt }: { a: Article; mt: number }) {
+  const nav = useNav()
+  return (
+    <button type="button" onClick={() => nav.push('Article', { a })} className="card" style={{ marginTop: mt, width: '100%', textAlign: 'left', display: 'block' }}>
+      <SourceLine a={a} />
+      <h2 className="h2">{a.title}</h2>
+      {a.summary && <p className="ink2" style={{ fontSize: 15, marginTop: 6, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{a.summary}</p>}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
+        {a.themes[0] && <Tag>{a.themes[0]}</Tag>}<Tag kind="soft">Niveau {srcOf(a.source).level}</Tag>
+        <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--navy)', fontWeight: 600, fontSize: 15 }}>Tout lire <ArrowRight size={16} /></span>
+      </div>
+    </button>
+  )
+}
+
+function FilterActus({ prefs, choices, onApply }: { prefs: NewsPrefs; choices: string[]; onApply: (p: NewsPrefs) => void }) {
+  const [p, setP] = useState(prefs)
+  const toggleTheme = (t: string) => setP(x => ({ ...x, themes: x.themes.includes(t) ? x.themes.filter(y => y !== t) : [...x.themes, t] }))
+  const toggleSrc = (id: string) => setP(x => ({ ...x, sources: x.sources.includes(id) ? x.sources.filter(y => y !== id) : [...x.sources, id] }))
+  const row = (key: string, label: string, on: boolean, onClick: () => void) => (
+    <button key={key} type="button" role="checkbox" aria-checked={on} onClick={onClick} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', textAlign: 'left' }}>
+      <span style={{ flex: 1 }}>{label}</span><CheckBox on={on} />
+    </button>
+  )
+  return (
+    <SheetFrame title="Filtrer les actus" footer={
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <button type="button" onClick={() => setP({ themes: [], sources: SOURCES.filter(s => s.id !== 'lemonde').map(s => s.id) })} style={{ height: 44, padding: '0 16px', fontWeight: 600, color: 'var(--ink2)' }}>Réinitialiser</button>
+        <Btn style={{ flex: 1 }} onClick={() => onApply(p)}>Afficher les résultats</Btn>
+      </div>
+    }>
+      <div style={{ paddingBottom: 22 }}>
+        <h3 style={{ fontSize: 17, fontWeight: 700 }}>Thèmes</h3>
+        <div style={{ marginTop: 10 }}>
+          {row('all', 'Tous les thèmes', p.themes.length === 0, () => setP(x => ({ ...x, themes: [] })))}
+          {choices.map(t => row(t, t, p.themes.includes(t), () => toggleTheme(t)))}
+        </div>
+      </div>
+      <div style={{ padding: '22px 0', borderTop: '1px solid var(--line)' }}>
+        <h3 style={{ fontSize: 17, fontWeight: 700 }}>Sources</h3>
+        {SOURCES.map((s, i) => (
+          <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: i ? '1px solid var(--line)' : undefined, marginTop: i ? 0 : 10 }}>
+            <span className="title" style={{ width: 40, height: 40, borderRadius: 999, background: s.color, color: '#fff', display: 'grid', placeItems: 'center', flex: 'none', fontSize: 18 }}>{s.letter}</span>
+            <span style={{ flex: 1 }}><b style={{ display: 'block', fontWeight: 600, fontSize: 15 }}>{s.name}</b><span style={{ fontSize: 13, color: 'var(--muted)' }}>{s.sub} · niveau {s.level}</span></span>
+            <Switch label={s.name} on={p.sources.includes(s.id)} onChange={() => toggleSrc(s.id)} />
+          </div>
+        ))}
+      </div>
+    </SheetFrame>
+  )
+}
+
+function Actus() {
+  const nav = useNav()
+  const [list, setList] = useState<Article[] | null | 'offline'>(memNews?.list ?? null)
+  const [prefs, setPrefs] = useState<NewsPrefs | null>(null)
+  const [likes, setLikes] = useState<string[]>([])
+  const load = useCallback(async (force = false) => {
+    setPrefs(await getNewsPrefs()); setLikes((await getSettings()).themes)
+    if (!force && memNews && Date.now() - memNews.at < FRESH_MS) return setList(memNews.list)
+    if (!memNews) { const c = await cachedNews(); if (c?.length) setList(c) }
+    try { const l = await fetchNews(); memNews = { list: l, at: Date.now() }; setList(l) }
+    catch { const c = await cachedNews(); setList(c?.length ? c : 'offline') }
+  }, [])
+  useEffect(() => { load() }, [load])
+  if (list === null || !prefs) return <BarRow left="Chargement…" />
+  if (list === 'offline') return <Empty icon={<WifiOff size={32} />} title="Pas de connexion" text="Les articles arrivent dès que tu es de nouveau en ligne. Tes cartes, elles, marchent sans internet."
+    cta={<Btn kind="secondary" icon={RotateCw} onClick={() => { setList(null); load(true) }}>Réessayer</Btn>} />
+  const choices = likes.length ? likes : ['Sport', 'Culture', 'Politique', 'Science', 'Tech', 'Économie']
+  const shown = list.filter(a => prefs.sources.includes(a.source) && (prefs.themes.length === 0 || a.themes.some(t => prefs.themes.includes(t))))
+  const apply = async (p: NewsPrefs) => {
+    const sourcesChanged = p.sources.some(s => !prefs.sources.includes(s))
+    await saveNewsPrefs(p); setPrefs(p); nav.closeSheet()
+    if (sourcesChanged) { memNews = null; setList(null); load(true) }
+  }
+  const filter = ghost('Filtrer', () => nav.openSheet(<FilterActus prefs={prefs} choices={choices.filter(c => ALL_THEMES.includes(c))} onApply={apply} />))
+  const today = shown.filter(a => dayKey(new Date(a.date)) === dayKey()).length
+  if (!shown.length) return <>
+    <BarRow left="0 article" right={filter} />
+    <Empty icon={<Newspaper size={32} />} title="Aucun article pour ces filtres" text="Essaie d’autres thèmes, ou réactive une source."
+      cta={<Btn kind="secondary" onClick={() => apply({ themes: [], sources: SOURCES.filter(s => s.id !== 'lemonde').map(s => s.id) })}>Réinitialiser les filtres</Btn>} />
+  </>
+  return <>
+    <BarRow left={`${today} article${today > 1 ? 's' : ''} aujourd’hui`} right={filter} />
+    {shown.map((a, i) => <ArticleCard key={a.id} a={a} mt={i ? 16 : 0} />)}
+  </>
+}
+
+export function ArticlePage({ a }: { a: Article }) {
+  const nav = useNav()
+  const s = srcOf(a.source)
+  const minutes = Math.max(1, Math.round((a.title + ' ' + a.summary).split(/\s+/).length / 180))
+  return (
+    <main className="page">
+      <SubHeader title={s.name} onBack={nav.pop} />
+      <div style={{ display: 'flex', gap: 6, margin: '8px 0 20px' }}>{a.themes[0] && <Tag>{a.themes[0]}</Tag>}<Tag kind="soft">Niveau {s.level}</Tag></div>
+      <h1 className="h1" style={{ fontSize: 26 }}>{a.title}</h1>
+      <p className="muted" style={{ fontSize: 15, marginTop: 12, paddingBottom: 20, borderBottom: '1px solid var(--line)' }}>{ago(a.date)} · {minutes} min de lecture</p>
+      {a.image && <img src={a.image} alt="" style={{ width: '100%', borderRadius: 18, marginTop: 24, aspectRatio: '16/10', objectFit: 'cover', background: 'var(--grey)' }} />}
+      <PressText text={a.summary || a.title} style={{ marginTop: 24 }} />
+      {a.link && <a href={a.link} target="_blank" rel="noreferrer" className="btn secondary" style={{ marginTop: 28, textDecoration: 'none' }}><ExternalLink size={20} />Lire la suite sur {s.name}</a>}
     </main>
   )
 }

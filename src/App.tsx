@@ -13,7 +13,8 @@ import { FinDeSession } from './screens/FinDeSession'
 import { Profil } from './screens/Profil'
 import { Guide } from './screens/Guide'
 import { NouveauMot } from './screens/NouveauMot'
-import { Lire, PostPage } from './screens/Lire'
+import { ArticlePage, Lire, PostPage } from './screens/Lire'
+import type { Article } from './news'
 
 function renderRoute(r: Route) {
   switch (r.name) {
@@ -22,6 +23,7 @@ function renderRoute(r: Route) {
     case 'NouveauMot': return <NouveauMot initial={r.props?.q as string | undefined} />
     case 'TousLesPacks': return <TousLesPacks />
     case 'Post': return <PostPage uri={r.props!.uri as string} />
+    case 'Article': return <ArticlePage a={r.props!.a as Article} />
     case 'MonPack': return <MonPack packId={r.props!.packId as string} />
     case 'ChoisirMots': return <ChoisirMots packId={r.props!.packId as string} />
     default: return <SoonPage title={r.name} />
