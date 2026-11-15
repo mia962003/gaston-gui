@@ -1,10 +1,49 @@
-export default function App() {
+import { useEffect, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { NavProvider, useNav, type Route } from './nav'
+import { db, getSettings, keepDataSafe } from './db'
+import { TabBar } from './ui/TabBar'
+import { Onboarding } from './screens/Onboarding'
+import { Accueil } from './screens/Accueil'
+import { SoonPage, SoonTab } from './screens/Soon'
+
+function renderRoute(r: Route) {
+  switch (r.name) {
+    case 'Revision': return <SoonPage title="Révision" />
+    case 'NouveauMot': return <SoonPage title="Nouveau mot" />
+    default: return <SoonPage title={r.name} />
+  }
+}
+
+function Shell({ overlays }: { overlays: React.ReactNode }) {
+  const nav = useNav()
+  const due = useLiveQuery(() => db.words.where('due').belowOrEqual(Date.now()).count(), [], 0)
+  let content
+  switch (nav.tab) {
+    case 'Accueil': content = <Accueil />; break
+    case 'Lire': content = <SoonTab title="Lire" sub="Des posts et des articles en français" />; break
+    case 'Mots': content = <SoonTab title="Mes mots" />; break
+    case 'Cartes': content = <SoonTab title="Cartes" />; break
+    case 'Profil': content = <SoonTab title="Profil" />; break
+  }
   return (
-    <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
-      <div>
-        <h1 style={{ fontFamily: "'M PLUS Rounded 1c', sans-serif", fontWeight: 800, fontSize: 32, color: '#19339E' }}>Salut, Guilherme.</h1>
-        <p style={{ marginTop: 8, color: '#4A5375' }}>Gaston arrive bientôt.</p>
-      </div>
-    </main>
+    <>
+      <div className="layer" key={nav.tab}>{content}</div>
+      <TabBar active={nav.tab} onChange={nav.setTab} due={due} />
+      {overlays}
+    </>
+  )
+}
+
+export default function App() {
+  const [ready, setReady] = useState<null | boolean>(null)
+  useEffect(() => { getSettings().then(s => setReady(s.onboarded)); keepDataSafe() }, [])
+  if (ready === null) return <div className="app" />
+  return (
+    <div className="app">
+      {ready
+        ? <NavProvider renderRoute={renderRoute}>{overlays => <Shell overlays={overlays} />}</NavProvider>
+        : <Onboarding onDone={() => setReady(true)} />}
+    </div>
   )
 }
