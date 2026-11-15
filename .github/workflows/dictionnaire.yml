@@ -23,4 +23,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/dict scripts/dict/report
           git commit -m "Dictionnaire mis à jour" || echo "Rien de nouveau"
-          git push
+          # someone may have pushed to the branch while this ran: add our commit on top, then save
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && break
+            sleep 5
+          done
