@@ -13,6 +13,7 @@ interface Nav {
   stack: Route[]
   push: (name: string, props?: Record<string, unknown>) => void
   pop: () => void
+  replace: (name: string, props?: Record<string, unknown>) => void
   openSheet: (content: ReactNode) => void
   closeSheet: () => void
   toast: (text: string) => void
@@ -41,6 +42,9 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
     setStack(s => s.length ? s.map((r, i) => i === s.length - 1 ? { ...r, leaving: true } : r) : s)
     window.setTimeout(() => setStack(s => s.filter(r => !r.leaving)), 280)
   }, [])
+  const replace = useCallback((name: string, props?: Record<string, unknown>) => {
+    setStack(s => [...s.slice(0, -1), { name, props, key: ++seq.current }])
+  }, [])
   const openSheet = useCallback((content: ReactNode) => { setSheetOut(false); setSheet(content) }, [])
   const closeSheet = useCallback(() => { setSheetOut(true); window.setTimeout(() => { setSheet(null); setSheetOut(false) }, 250) }, [])
   const toast = useCallback((text: string) => {
@@ -49,7 +53,7 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
     toastTimer.current = window.setTimeout(() => setToastText(null), 2600)
   }, [])
 
-  const nav: Nav = { tab, setTab, stack, push, pop, openSheet, closeSheet, toast, tabsHidden, hideTabs }
+  const nav: Nav = { tab, setTab, stack, push, pop, replace, openSheet, closeSheet, toast, tabsHidden, hideTabs }
   return (
     <Ctx.Provider value={nav}>
       {children(

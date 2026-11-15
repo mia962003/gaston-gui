@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { useLiveQuery } from 'dexie-react-hooks'
 
 // Everything Guilherme saves lives on his phone, in the browser's IndexedDB.
 // Backups (Profil > Sauvegarder) export these tables to a file.
@@ -76,12 +77,17 @@ export interface Settings {
   onboarded: boolean
   level: Level
   themes: string[]
-  minutes: 5 | 10 | 20
+  minutes: 5 | 10 | 20 | 30          // also the number of new words a day
   reminder: { on: boolean; time: string }
+  translations: 'both' | 'pt' | 'en'
+  reviewMode: 'flip' | 'write' | 'mix' // mix: write the words he knows, flip the new ones
+  tolerateTypos: boolean
+  rhythm: 'normal' | 'intensive'
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false, level: 'A2', themes: [], minutes: 10, reminder: { on: true, time: '20:00' },
+  translations: 'both', reviewMode: 'flip', tolerateTypos: true, rhythm: 'normal',
 }
 
 class GastonDB extends Dexie {
@@ -105,6 +111,10 @@ export const db = new GastonDB()
 export async function getSettings(): Promise<Settings> {
   const row = await db.kv.get('settings')
   return { ...DEFAULT_SETTINGS, ...(row?.value as Partial<Settings> | undefined) }
+}
+
+export function useSettings(): Settings | undefined {
+  return useLiveQuery(getSettings, [])
 }
 
 export async function saveSettings(patch: Partial<Settings>) {

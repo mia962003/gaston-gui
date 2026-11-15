@@ -8,10 +8,14 @@ import { Accueil } from './screens/Accueil'
 import { SoonPage, SoonTab } from './screens/Soon'
 import { Mots, MotsFab } from './screens/Mots'
 import { Cartes, ChoisirMots, MonPack, TousLesPacks } from './screens/Cartes'
+import { Revision, type SessionResult } from './screens/Revision'
+import { FinDeSession } from './screens/FinDeSession'
+import { Profil } from './screens/Profil'
 
 function renderRoute(r: Route) {
   switch (r.name) {
-    case 'Revision': return <SoonPage title="Révision" />
+    case 'Revision': return <Revision packId={r.props?.packId as string | undefined} />
+    case 'FinDeSession': return <FinDeSession res={r.props!.res as SessionResult} />
     case 'NouveauMot': return <SoonPage title="Nouveau mot" />
     case 'TousLesPacks': return <TousLesPacks />
     case 'MonPack': return <MonPack packId={r.props!.packId as string} />
@@ -29,7 +33,7 @@ function Shell({ overlays }: { overlays: React.ReactNode }) {
     case 'Lire': content = <SoonTab title="Lire" sub="Des posts et des articles en français" />; break
     case 'Mots': content = <Mots />; break
     case 'Cartes': content = <Cartes />; break
-    case 'Profil': content = <SoonTab title="Profil" />; break
+    case 'Profil': content = <Profil />; break
   }
   return (
     <>
