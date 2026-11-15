@@ -1,0 +1,114 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { ChevronLeft, Check, Volume2, X, type LucideIcon } from 'lucide-react'
+import croissant from '../assets/croissant.svg'
+
+type BtnKind = 'primary' | 'secondary' | 'disabled' | 'danger' | 'ghost'
+
+export function Btn({ children, kind = 'primary', icon: Icon, onClick, style, disabled }: {
+  children: ReactNode; kind?: BtnKind; icon?: LucideIcon; onClick?: () => void; style?: CSSProperties; disabled?: boolean
+}) {
+  const off = disabled || kind === 'disabled'
+  return (
+    <button type="button" className={`btn ${off ? 'disabled' : kind}`} disabled={off} onClick={onClick} style={style}>
+      {Icon && <Icon size={20} />}{children}
+    </button>
+  )
+}
+
+export function RoundBtn({ label, icon: Icon, onClick, variant }: { label: string; icon: LucideIcon; onClick?: () => void; variant?: 'soft' | 'grey' }) {
+  return <button type="button" aria-label={label} className={`round ${variant ?? ''}`} onClick={onClick}><Icon size={20} /></button>
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  return <div className="card" style={style}>{children}</div>
+}
+
+export function TabHeader({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <header style={{ marginBottom: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', minHeight: 56 }}><h1 className="h1">{title}</h1></div>
+      {sub && <p className="muted" style={{ marginTop: -2 }}>{sub}</p>}
+    </header>
+  )
+}
+
+export function SubHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  return (
+    <header style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '-8px 0 16px' }}>
+      <RoundBtn label="Retour" icon={ChevronLeft} onClick={onBack} />
+      <h2 className="title" style={{ fontSize: 22, flex: 1, textAlign: 'center' }}>{title}</h2>
+      <span style={{ width: 44, flex: 'none' }} />
+    </header>
+  )
+}
+
+export function Lang({ l }: { l: 'PT' | 'EN' }) {
+  return <span style={{ height: 20, padding: '0 6px', borderRadius: 4, background: 'var(--grey)', color: 'var(--muted)', fontSize: 11, fontWeight: 700, letterSpacing: '.4px', display: 'inline-flex', alignItems: 'center', flex: 'none' }}>{l}</span>
+}
+
+export function Translations({ pt, en, size = 17 }: { pt: string; en: string; size?: number }) {
+  const row = (l: 'PT' | 'EN', t: string, mt: number) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: mt, fontSize: size, fontWeight: 500 }}><Lang l={l} /><span>{t}</span></div>
+  )
+  return <>{row('PT', pt, 0)}{row('EN', en, 6)}</>
+}
+
+export function Pos({ children, size = 15 }: { children: ReactNode; size?: number }) {
+  return <span style={{ fontSize: size, color: 'var(--muted)', fontStyle: 'italic' }}>{children}</span>
+}
+
+export function SpeakBtn({ text }: { text: string }) {
+  const speak = () => {
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.rate = .9
+      speechSynthesis.cancel(); speechSynthesis.speak(u)
+    } catch { /* no speech on this device */ }
+  }
+  return <RoundBtn label="Écouter" icon={Volume2} variant="soft" onClick={speak} />
+}
+
+export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
+      style={{ width: 46, height: 28, borderRadius: 999, background: on ? 'var(--blue)' : '#D6DCEB', position: 'relative', flex: 'none', transition: 'background .2s' }}>
+      <span style={{ position: 'absolute', top: 3, left: on ? 21 : 3, width: 22, height: 22, borderRadius: 999, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)', transition: 'left .2s var(--ease)' }} />
+    </button>
+  )
+}
+
+export function CloseBtn({ onClick }: { onClick: () => void }) {
+  return <RoundBtn label="Fermer" icon={X} variant="grey" onClick={onClick} />
+}
+
+/* streak: the week runs Monday to Sunday */
+export function Week({ done, todayIndex, size = 34 }: { done: boolean[]; todayIndex: number; size?: number }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 4 }}>
+      {'LMMJVSD'.split('').map((d, i) => {
+        const base: CSSProperties = { width: size, height: size, borderRadius: 999, display: 'grid', placeItems: 'center' }
+        let dot
+        if (done[i] && i === todayIndex) dot = <span style={{ ...base, background: 'var(--blue)', color: '#fff' }}><Check size={16} /></span>
+        else if (done[i]) dot = <span style={{ ...base, background: '#D6E1FF', color: 'var(--navy)' }}><Check size={16} /></span>
+        else if (i === todayIndex) dot = <span style={{ ...base, background: '#fff', boxShadow: 'inset 0 0 0 2px var(--blue)' }} />
+        else dot = <span style={{ ...base, background: 'var(--t50)' }} />
+        return (
+          <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>
+            {dot}<span style={i === todayIndex ? { color: 'var(--ink)', fontWeight: 600 } : undefined}>{d}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+export function StreakCard({ streak, week, todayIndex, style }: { streak: number; week: boolean[]; todayIndex: number; style?: CSSProperties }) {
+  const title = streak === 0 ? 'Ta série commence' : `${streak} jour${streak > 1 ? 's' : ''} d'affilée`
+  return (
+    <Card style={style}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+        <img src={croissant} alt="" style={{ width: 44 }} /><h2 className="h2">{title}</h2>
+      </div>
+      <Week done={week} todayIndex={todayIndex} />
+    </Card>
+  )
+}
