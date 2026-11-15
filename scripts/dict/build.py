@@ -1,7 +1,7 @@
 """Turns /tmp/fr.jsonl (French Wiktionary, French words) into Gaston's dictionary.
 
 Output, in public/dict/<2 letters>.json, maps a lowercase word to entries:
-  word:  {"w": "chat", "p": "n.m.", "m": [{"l": "Animal", "pt": ["gato"], "en": ["cat"], "x": "Le chat dort."}], "a": "https://...mp3", "i": "ʃa"}
+  word:  {"w": "chat", "p": "n.m.", "m": [{"l": "Animal", "pt": ["gato"], "en": ["cat"], "x": "Le chat dort."}], "a": "https://...mp3"}
   form:  {"w": "raté", "of": "rater", "t": "participe passé"}
 Only words with a Portuguese or English translation are kept, plus the conjugated/plural forms of those words.
 scripts/dict/report/ gets a few raw samples and counts, to check the data."""
@@ -57,6 +57,11 @@ def tense_of(g):
         if k in g: return v
     return ''
 
+def clean_label(t):
+    t = re.sub(r'\s*\((?:sens général|sens propre|sens figuré)\)\.?', '', t.strip(), flags=re.I).strip()
+    if len(t) > 60: t = t[:57].rsplit(' ', 1)[0] + '…'
+    return t.rstrip('.')
+
 def audio(e):
     for s in e.get('sounds', []):
         u = s.get('mp3_url') or s.get('ogg_url')
@@ -98,23 +103,25 @@ with open(SRC, encoding='utf-8') as f:
                 for tg in s.get('tags', []): tag_count[tg] += 1
             continue
         groups = {}
+        popularity = Counter()  # how many languages translate each meaning: the everyday meaning usually has the most
         for t in trs:
+            label = clean_label(t.get('sense') or '')
+            popularity[label] += 1
             lc = t.get('lang_code')
             if lc not in ('pt', 'en') or not t.get('word'): continue
-            label = (t.get('sense') or '').strip()
             g = groups.setdefault(label, {'l': label, 'pt': [], 'en': []})
-            if t['word'] not in g[lc]: g[lc].append(t['word'])
+            if t['word'] not in g[lc] and len(g[lc]) < 4: g[lc].append(t['word'])
         if not groups: continue
         ex = None
         for s in e.get('senses', []):
             for x in s.get('examples', []) or []:
-                if x.get('text') and len(x['text']) < 160: ex = x['text']; break
+                if x.get('text') and 12 < len(x['text']) <= 110: ex = x['text']; break
             if ex: break
-        meanings = [g for g in groups.values() if g['pt'] or g['en']][:4]
+        meanings = sorted((g for g in groups.values() if g['pt'] or g['en']),
+                          key=lambda g: (-bool(g['pt']), -popularity[g['l']]))[:3]
         if ex and meanings: meanings[0]['x'] = ex
         entry = {'w': w, 'p': pos_label(e), 'm': meanings}
         if (a := audio(e)): entry['a'] = a
-        if (i := ipa(e)): entry['i'] = i
         lemmas[w.lower()].append(entry)
         stats['lemmas'] += 1
 

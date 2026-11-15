@@ -81,7 +81,7 @@ export async function search(q: string): Promise<{ exact: Hit[]; near: Lemma[] }
   const taken = new Set(exact.map(h => h.lemma.w))
   const starts = lemmas.filter(x => x.key.startsWith(fk) && x.key !== fk).sort((a, b) => a.key.length - b.key.length)
   const close = exact.length ? [] : lemmas.filter(x => lev(x.key, fk) <= 2).sort((a, b) => lev(a.key, fk) - lev(b.key, fk))
-  const near = [...close, ...starts].map(x => x.e).filter(e => !taken.has(e.w) && taken.add(e.w)).slice(0, 6)
+  const near = [...close, ...starts].map(x => x.e).filter(e => !taken.has(e.w) && taken.add(e.w)).slice(0, exact.length ? 3 : 6)
   return { exact, near }
 }
 
