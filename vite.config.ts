@@ -25,7 +25,12 @@ export default defineConfig({
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['dict/**'],
+        // dictionary files are downloaded when a word is looked up, then kept for offline use
+        runtimeCaching: [{ urlPattern: /\/dict\/.*\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'dictionnaire', expiration: { maxEntries: 1500 } } }],
+      },
     }),
   ],
 })

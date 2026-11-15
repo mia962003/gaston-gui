@@ -1,0 +1,100 @@
+import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Check, Clock3, Folder, Plus } from 'lucide-react'
+import panda from '../assets/panda.svg'
+import { db, defaultPackFor, wordKey } from '../db'
+import { SheetFrame, useNav } from '../nav'
+import { Btn, Pos, SpeakBtn, Translations } from '../ui/kit'
+import { cardWord, firstEn, firstPt, type Hit } from '../dict'
+import { ChoosePack, WordForm } from './WordSheets'
+
+const VERB_FORMS = ['participe', 'présent', 'imparfait', 'passé simple', 'futur', 'conditionnel', 'subjonctif', 'impératif']
+
+// Adds a dictionary word to his cards, in the pack chosen (or the starter pack for its type)
+export async function addFromDict(h: Hit, packId: string | null) {
+  const l = h.lemma
+  const ex = l.m.find(m => m.x)?.x
+  return db.words.add({ fr: cardWord(l), pos: l.p, pt: firstPt(l), en: firstEn(l), example: ex, packId, source: 'lire', createdAt: Date.now(), due: 0 })
+}
+
+export function useSaved(h: Hit) {
+  return useLiveQuery(async () => {
+    const k = wordKey(cardWord(h.lemma))
+    return (await db.words.toArray()).find(w => wordKey(w.fr) === k) ?? null
+  }, [h.lemma.w, h.lemma.p])
+}
+
+export function DefinitionSheet({ hit, typed }: { hit: Hit; typed?: string }) {
+  const nav = useNav()
+  const { lemma: l, form } = hit
+  const saved = useSaved(hit)
+  const [packId, setPackId] = useState<string | null>(defaultPackFor(l.p))
+  const [choosing, setChoosing] = useState(false)
+  const pack = useLiveQuery(() => { const id = saved ? saved.packId : packId; return id ? db.packs.get(id) : undefined }, [saved?.packId, packId])
+  if (saved === undefined) return null
+
+  if (choosing) {
+    return <ChoosePack selected={saved ? saved.packId ?? null : packId} onPick={async id => {
+      if (saved) { await db.words.update(saved.id!, { packId: id }); nav.toast('Tes modifications sont enregistrées.') } else setPackId(id)
+      setChoosing(false)
+    }} />
+  }
+
+  const isVerbForm = !!form && VERB_FORMS.some(v => form.t.includes(v))
+  const title = form && !isVerbForm ? form.w : l.w
+  const add = async () => { await addFromDict(hit, packId); nav.closeSheet(); nav.toast('Ce mot a été ajouté à tes cartes.') }
+
+  return (
+    <SheetFrame footer={saved
+      ? <Btn kind="secondary" icon={Check} disabled>Déjà dans tes cartes</Btn>
+      : <Btn icon={Plus} onClick={add}>Ajouter à mes cartes</Btn>}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="title" style={{ fontSize: 32, lineHeight: 1.2 }}>{title}</div><SpeakBtn text={title} audio={title === l.w ? l.a : undefined} />
+      </div>
+      <p style={{ marginTop: 2 }}>
+        <Pos size={16}>{l.p}</Pos>
+        {form && !isVerbForm && <span style={{ fontSize: 14, color: 'var(--muted)' }}> · forme de base : <b style={{ color: 'var(--ink2)' }}>{l.w}</b></span>}
+      </p>
+      <div style={{ height: 18 }} />
+      {isVerbForm && (
+        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', background: 'var(--t50)', borderRadius: 16, padding: '12px 14px', marginBottom: 20 }}>
+          <Clock3 size={20} color="var(--navy)" style={{ flex: 'none' }} />
+          <p style={{ fontSize: 15, lineHeight: 1.45 }}>Dans le texte : <b style={{ fontWeight: 700 }}>{typed || form!.w}</b>{form!.t ? `, ${form!.t}` : ''}.</p>
+        </div>
+      )}
+      {l.m.map((m, i) => (
+        <div key={i} style={i ? { borderTop: '1px solid var(--line)', paddingTop: 20, marginTop: 20 } : undefined}>
+          {(l.m.length > 1 || m.l) && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+              {l.m.length > 1 && <span style={{ width: 22, height: 22, borderRadius: 999, background: 'var(--navy)', color: '#fff', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center', flex: 'none' }}>{i + 1}</span>}
+              {m.l && <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>{m.l}</span>}
+            </div>
+          )}
+          <Translations pt={m.pt.join(', ')} en={m.en.join(', ')} size={18} />
+          {m.x && <div style={{ marginTop: 10, background: 'var(--bg)', borderRadius: 14, padding: '10px 14px', fontSize: 15, color: 'var(--ink2)' }}>{m.x}</div>}
+        </div>
+      ))}
+      <button type="button" onClick={() => setChoosing(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--line)', fontSize: 14, color: 'var(--muted)', textAlign: 'left' }}>
+        <Folder size={16} /><span>Pack : {pack?.name ?? 'aucun'}</span>
+        <span style={{ marginLeft: 'auto', color: 'var(--navy)', fontWeight: 600 }}>{saved ? 'Changer' : 'Choisir'}</span>
+      </button>
+    </SheetFrame>
+  )
+}
+
+// A word pressed while reading that isn't in the dictionary (slang, abbreviations...)
+export function NotFoundSheet({ word }: { word: string }) {
+  const nav = useNav()
+  return (
+    <SheetFrame footer={<>
+      <Btn icon={Plus} onClick={() => nav.openSheet(<WordForm initial={{ fr: word }} />)}>Ajouter à la main</Btn>
+      <Btn kind="secondary" style={{ marginTop: 12 }} onClick={nav.closeSheet}>Fermer</Btn>
+    </>}>
+      <div style={{ textAlign: 'center' }}>
+        <img src={panda} alt="Gaston" style={{ width: 110, height: 100, margin: '0 auto' }} />
+        <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginTop: 16, textWrap: 'balance' }}>Oups, je ne trouve pas ce mot</h2>
+        <p className="ink2" style={{ marginTop: 8, lineHeight: 1.5 }}>«&nbsp;{word}&nbsp;» n’est pas dans mon dictionnaire. C’est sûrement de l’argot&nbsp;: demande à Mia ce que ça veut dire&nbsp;!</p>
+      </div>
+    </SheetFrame>
+  )
+}

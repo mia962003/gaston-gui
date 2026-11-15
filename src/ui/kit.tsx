@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { ChevronLeft, Check, Volume2, X, type LucideIcon } from 'lucide-react'
 import croissant from '../assets/croissant.svg'
 import { useSettings } from '../db'
+import { say } from '../dict'
 
 type BtnKind = 'primary' | 'secondary' | 'disabled' | 'danger' | 'ghost'
 
@@ -62,14 +63,8 @@ export function Pos({ children, size = 15 }: { children: ReactNode; size?: numbe
   return <span style={{ fontSize: size, color: 'var(--muted)', fontStyle: 'italic' }}>{children}</span>
 }
 
-export function SpeakBtn({ text }: { text: string }) {
-  const speak = () => {
-    try {
-      const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.rate = .9
-      speechSynthesis.cancel(); speechSynthesis.speak(u)
-    } catch { /* no speech on this device */ }
-  }
-  return <RoundBtn label="Écouter" icon={Volume2} variant="soft" onClick={speak} />
+export function SpeakBtn({ text, audio }: { text: string; audio?: string }) {
+  return <RoundBtn label="Écouter" icon={Volume2} variant="soft" onClick={() => say(text, audio)} />
 }
 
 export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {

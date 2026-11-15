@@ -12,12 +12,13 @@ import { Revision, type SessionResult } from './screens/Revision'
 import { FinDeSession } from './screens/FinDeSession'
 import { Profil } from './screens/Profil'
 import { Guide } from './screens/Guide'
+import { NouveauMot } from './screens/NouveauMot'
 
 function renderRoute(r: Route) {
   switch (r.name) {
     case 'Revision': return <Revision packId={r.props?.packId as string | undefined} />
     case 'FinDeSession': return <FinDeSession res={r.props!.res as SessionResult} />
-    case 'NouveauMot': return <SoonPage title="Nouveau mot" />
+    case 'NouveauMot': return <NouveauMot initial={r.props?.q as string | undefined} />
     case 'TousLesPacks': return <TousLesPacks />
     case 'MonPack': return <MonPack packId={r.props!.packId as string} />
     case 'ChoisirMots': return <ChoisirMots packId={r.props!.packId as string} />

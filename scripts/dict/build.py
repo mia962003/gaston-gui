@@ -127,6 +127,19 @@ for fm in forms:
         out[shard(fm['w'])].setdefault(fm['w'].lower(), []).append(fm)
         stats['forms'] += 1
 
+# reverse index: a Portuguese or English word -> the French words it translates ("gato" -> chat)
+rev = defaultdict(lambda: defaultdict(list))
+for k, es in lemmas.items():
+    for e in es:
+        for m in e['m']:
+            for t in m['pt'] + m['en']:
+                t2 = re.sub(r'^(to|the|a|an|o|a|os|as|um|uma) ', '', fold(t)).strip()
+                if 1 < len(t2) < 30 and k not in rev[shard(t2)][t2]:
+                    rev[shard(t2)][t2].append(k)
+os.makedirs(f'{OUT}/r', exist_ok=True)
+for name, data in rev.items():
+    open(f'{OUT}/r/{name}.json', 'w', encoding='utf-8').write(json.dumps({t: ks[:6] for t, ks in data.items()}, ensure_ascii=False, separators=(',', ':')))
+
 total = 0
 for name, data in out.items():
     s = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
