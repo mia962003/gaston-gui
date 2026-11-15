@@ -1,0 +1,262 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Ellipsis, ExternalLink, Info, ListFilter, Newspaper, RefreshCw, RotateCw, Users, WifiOff } from 'lucide-react'
+import { db } from '../db'
+import { SheetFrame, useNav } from '../nav'
+import { Btn, Card, SubHeader, Switch, TabHeader } from '../ui/kit'
+import { PressText } from '../ui/PressText'
+import { ago, cachedFeed, fetchFeed, fetchThread, getLists, removeAccount, saveLists, syncAccounts, type Account, type Post } from '../bsky'
+import { dayKey } from '../dates'
+
+type Seg = 'Posts' | 'Actus'
+let lastSeg: Seg = 'Posts'
+let memFeed: { posts: Post[]; at: number } | null = null
+const FRESH_MS = 10 * 60_000
+
+const COLORS = ['#E5484D', '#2F5BEA', '#7A5AE0', '#1F9D6B', '#D9831A', '#C2408E', '#1A8AA6']
+function Avatar({ name, src, did, size = 40 }: { name: string; src?: string; did: string; size?: number }) {
+  if (src) return <img src={src} alt="" style={{ width: size, height: size, borderRadius: 999, objectFit: 'cover', flex: 'none' }} />
+  const c = COLORS[[...did].reduce((h, ch) => (h + ch.charCodeAt(0)) % COLORS.length, 0)]
+  return <span className="title" style={{ width: size, height: size, borderRadius: 999, background: c, color: '#fff', display: 'grid', placeItems: 'center', flex: 'none', fontSize: size * .45 }}>{name.charAt(0).toUpperCase()}</span>
+}
+
+function Segmented({ value, onChange }: { value: Seg; onChange: (s: Seg) => void }) {
+  return (
+    <div role="tablist" style={{ position: 'relative', display: 'grid', gridTemplateColumns: '1fr 1fr', padding: 4, borderRadius: 16, background: 'var(--t100)', marginBottom: 20 }}>
+      <span aria-hidden="true" style={{ position: 'absolute', top: 4, bottom: 4, left: 4, width: 'calc(50% - 4px)', borderRadius: 12, background: '#fff', boxShadow: '0 1px 3px rgba(25,51,158,.1)', transform: value === 'Actus' ? 'translateX(100%)' : 'none', transition: 'transform .3s var(--ease)' }} />
+      {(['Posts', 'Actus'] as Seg[]).map(s => (
+        <button key={s} type="button" role="tab" aria-selected={value === s} onClick={() => onChange(s)}
+          style={{ position: 'relative', height: 40, borderRadius: 12, fontSize: 15, fontWeight: 600, color: value === s ? 'var(--ink)' : 'var(--muted)', transition: 'color .2s' }}>{s}</button>
+      ))}
+    </div>
+  )
+}
+
+function Tip() {
+  const seen = useLiveQuery(async () => !!(await db.kv.get('tipLire')), [])
+  if (seen !== false) return null
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#E8EEFF', borderRadius: 16, padding: '14px 24px 14px 16px', marginBottom: 20, fontSize: 15, color: 'var(--ink2)' }}>
+      <Info size={20} color="var(--navy)" style={{ flex: 'none' }} />
+      <span style={{ flex: 1 }}>Maintiens un mot appuyé pour voir sa traduction et l’ajouter à tes cartes.</span>
+      <button type="button" onClick={() => db.kv.put({ key: 'tipLire', value: true })} style={{ fontWeight: 600, color: 'var(--navy)', fontSize: 15 }}>OK</button>
+    </div>
+  )
+}
+
+function BarRow({ left, right }: { left: string; right?: ReactNode }) {
+  return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}><span style={{ color: 'var(--muted)', fontSize: 15 }}>{left}</span>{right}</div>
+}
+const ghost = (label: string, onClick: () => void) => (
+  <button type="button" onClick={onClick} style={{ height: 40, padding: '0 14px', borderRadius: 12, background: '#fff', boxShadow: 'inset 0 0 0 1px var(--line)', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--ink2)' }}>
+    <ListFilter size={18} />{label}
+  </button>
+)
+
+function Empty({ icon, title, text, cta }: { icon: ReactNode; title: string; text: string; cta?: ReactNode }) {
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '24px 12px 0' }}>
+      <span style={{ width: 72, height: 72, borderRadius: 999, background: 'var(--t100)', color: 'var(--navy)', display: 'grid', placeItems: 'center', marginBottom: 20 }}>{icon}</span>
+      <h2 className="h2">{title}</h2>
+      <p className="ink2" style={{ marginTop: 8, maxWidth: 290 }}>{text}</p>
+      {cta && <div style={{ marginTop: 24, width: '100%' }}>{cta}</div>}
+    </div>
+  )
+}
+
+function QuoteBox({ q }: { q: NonNullable<Post['quote']> }) {
+  // quoted posts can be read but not opened
+  return (
+    <div style={{ marginTop: 12, borderRadius: 14, background: 'var(--bg)', padding: '10px 14px' }}>
+      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink2)' }}>{q.name} <span style={{ fontWeight: 400, color: 'var(--muted)' }}>@{q.handle}</span></span>
+      <PressText text={q.text} style={{ fontSize: 15, lineHeight: 1.55, marginTop: 4, color: 'var(--ink2)' }} />
+    </div>
+  )
+}
+
+export function PostCard({ p, onOpen, mt = 16, showMenu = true }: { p: Post; onOpen?: () => void; mt?: number; showMenu?: boolean }) {
+  const nav = useNav()
+  return (
+    <Card style={{ marginTop: mt }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+        <Avatar name={p.name} src={p.avatar} did={p.did} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <b style={{ display: 'block', fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</b>
+          <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{p.handle} · {ago(p.createdAt)}</span>
+        </div>
+        {showMenu && <button type="button" aria-label="Options du compte" onClick={() => nav.openSheet(<RemoveAccount did={p.did} name={p.name} avatar={p.avatar} />)}
+          style={{ width: 36, height: 36, margin: '-6px -8px 0 0', borderRadius: 999, display: 'grid', placeItems: 'center', flex: 'none', color: 'var(--muted)' }}><Ellipsis size={20} /></button>}
+      </div>
+      {p.text && <PressText text={p.text} />}
+      {p.images.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: p.images.length > 1 ? '1fr 1fr' : '1fr', gap: 6, marginTop: 12 }}>
+          {p.images.slice(0, 4).map(src => <img key={src} src={src} alt="" loading="lazy" style={{ width: '100%', aspectRatio: p.images.length > 1 ? '1' : '16/10', objectFit: 'cover', borderRadius: 14, background: 'var(--grey)' }} />)}
+        </div>
+      )}
+      {p.quote && <QuoteBox q={p.quote} />}
+      {p.link && (
+        <a href={p.link.uri} target="_blank" rel="noreferrer" style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--navy)', fontWeight: 600, textDecoration: 'none' }}>
+          <ExternalLink size={16} style={{ flex: 'none' }} /><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.link.title}</span>
+        </a>
+      )}
+      {p.replies > 0 && onOpen && (
+        <button type="button" onClick={onOpen} style={{ marginTop: 12, fontSize: 13, fontWeight: 500, color: 'var(--muted)' }}>{p.replies} réponse{p.replies > 1 ? 's' : ''}</button>
+      )}
+    </Card>
+  )
+}
+
+/* ---------- sheets ---------- */
+
+function RemoveAccount({ did, name, avatar }: { did: string; name: string; avatar?: string }) {
+  const nav = useNav()
+  const go = async () => {
+    await removeAccount(did)
+    if (memFeed) memFeed = { ...memFeed, posts: memFeed.posts.filter(p => p.did !== did) }
+    nav.closeSheet(); nav.toast('Ce compte a été retiré de ton fil.')
+    window.dispatchEvent(new Event('gaston:feed'))
+  }
+  return (
+    <SheetFrame footer={<><Btn kind="danger" onClick={go}>Retirer de mon fil</Btn><Btn kind="secondary" style={{ marginTop: 12 }} onClick={nav.closeSheet}>Annuler</Btn></>}>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'center' }}><Avatar name={name} src={avatar} did={did} size={64} /></div>
+        <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginTop: 16 }}>Retirer {name} de ton fil&nbsp;?</h2>
+        <p className="ink2" style={{ marginTop: 8 }}>Tu ne verras plus ses posts dans Gaston. La synchronisation ne le remettra pas.</p>
+      </div>
+    </SheetFrame>
+  )
+}
+
+function FilterPosts({ onApply }: { onApply: () => void }) {
+  const nav = useNav()
+  const [lists, setLists] = useState<Awaited<ReturnType<typeof getLists>> | null>(null)
+  const [syncing, setSyncing] = useState(false)
+  useEffect(() => { getLists().then(setLists) }, [])
+  if (!lists) return null
+  const toggle = (did: string) => setLists(l => l && ({ ...l, accounts: l.accounts.map(a => a.did === did ? { ...a, on: !a.on } : a) }))
+  const sync = async () => {
+    setSyncing(true)
+    try {
+      await saveLists({ accounts: lists.accounts })
+      const before = new Set(lists.accounts.map(a => a.did))
+      const accounts = await syncAccounts()
+      const added = accounts.filter(a => !before.has(a.did)).length
+      setLists(l => l && ({ ...l, accounts, syncedAt: Date.now() }))
+      nav.toast(added ? `La liste est à jour\u00a0: ${added} nouveau${added > 1 ? 'x' : ''} compte${added > 1 ? 's' : ''}.` : 'La liste est à jour.')
+    }
+    catch { nav.toast('La synchronisation n’a pas marché. Vérifie ta connexion.') }
+    setSyncing(false)
+  }
+  const since = lists.syncedAt ? ago(new Date(lists.syncedAt).toISOString()) : null
+  return (
+    <SheetFrame title="Filtrer les posts" footer={<Btn onClick={async () => { await saveLists({ accounts: lists.accounts, replies: lists.replies }); onApply() }}>Afficher les résultats</Btn>}>
+      <div style={{ paddingBottom: 22 }}>
+        <h3 style={{ fontSize: 17, fontWeight: 700 }}>Comptes suivis</h3>
+        <p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Seulement leurs posts, sans les republications.</p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--t50)', borderRadius: 16, padding: '12px 12px 12px 14px', margin: '10px 0 8px' }}>
+          <RefreshCw size={20} color="var(--navy)" className={syncing ? 'spin' : undefined} />
+          <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', fontWeight: 600, fontSize: 15 }}>Comptes de Mia</b>
+            <span style={{ fontSize: 13, color: 'var(--muted)' }}>{since ? (since.endsWith('min') || since.endsWith('h') ? `Synchronisé il y a ${since}` : since === 'hier' ? 'Synchronisé hier' : `Synchronisé il y a ${since.replace(' j', ' jours')}`) : 'Jamais synchronisé'}</span></span>
+          <button type="button" onClick={sync} disabled={syncing} style={{ height: 36, padding: '0 12px', borderRadius: 999, background: '#fff', boxShadow: 'inset 0 0 0 1.5px var(--navy)', color: 'var(--navy)', fontSize: 14, fontWeight: 600 }}>Synchroniser</button>
+        </div>
+        {lists.accounts.map((a: Account, i) => (
+          <div key={a.did} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: i ? '1px solid var(--line)' : undefined }}>
+            <Avatar name={a.name} src={a.avatar} did={a.did} />
+            <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</b>
+              <span style={{ fontSize: 13, color: 'var(--muted)' }}>@{a.handle}</span></span>
+            <Switch label={a.name} on={a.on} onChange={() => toggle(a.did)} />
+          </div>
+        ))}
+      </div>
+      <div style={{ padding: '22px 0', borderTop: '1px solid var(--line)' }}>
+        <h3 style={{ fontSize: 17, fontWeight: 700 }}>Afficher aussi</h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 0', marginTop: 10 }}>
+          <span style={{ flex: 1, fontWeight: 500 }}>Les réponses</span>
+          <Switch label="Les réponses" on={lists.replies} onChange={v => setLists(l => l && ({ ...l, replies: v }))} />
+        </div>
+      </div>
+    </SheetFrame>
+  )
+}
+
+/* ---------- Lire ---------- */
+
+type State = { kind: 'loading' } | { kind: 'empty' } | { kind: 'offline' } | { kind: 'ok'; posts: Post[] }
+
+function Posts() {
+  const nav = useNav()
+  const [state, setState] = useState<State>(memFeed ? { kind: 'ok', posts: memFeed.posts } : { kind: 'loading' })
+  const load = useCallback(async (force = false) => {
+    if (!force && memFeed && Date.now() - memFeed.at < FRESH_MS) { setState({ kind: 'ok', posts: memFeed.posts }); return }
+    let lists = await getLists()
+    if (!memFeed) { const c = await cachedFeed(); if (c?.length) setState({ kind: 'ok', posts: c }) }
+    if (!navigator.onLine) { if (!memFeed && !(await cachedFeed())?.length) setState({ kind: 'offline' }); return }
+    try {
+      if (!lists.syncedAt) { await syncAccounts(); lists = await getLists() }
+      if (!lists.accounts.length) { setState({ kind: 'empty' }); return }
+      const posts = await fetchFeed(lists.accounts, lists.replies)
+      memFeed = { posts, at: Date.now() }
+      setState({ kind: 'ok', posts })
+    } catch {
+      const c = await cachedFeed()
+      setState(c?.length ? { kind: 'ok', posts: c } : { kind: 'offline' })
+    }
+  }, [])
+  useEffect(() => { load() }, [load])
+  useEffect(() => { const f = () => setState(s => (memFeed && s.kind === 'ok' ? { kind: 'ok', posts: memFeed.posts } : s)); window.addEventListener('gaston:feed', f); return () => window.removeEventListener('gaston:feed', f) }, [])
+
+  const filter = ghost('Filtrer', () => nav.openSheet(<FilterPosts onApply={() => { nav.closeSheet(); memFeed = null; setState({ kind: 'loading' }); load(true) }} />))
+  if (state.kind === 'loading') {
+    return <>
+      <BarRow left="Chargement…" right={filter} />
+      {[0, 1, 2].map(i => (
+        <Card key={i} style={{ marginTop: i ? 16 : 0, padding: 18 }}>
+          <div className="pulse" style={{ display: 'flex', gap: 12, alignItems: 'center' }}><span style={{ width: 40, height: 40, borderRadius: 999, background: '#E3E8F4' }} /><div style={{ flex: 1 }}><div style={{ height: 12, width: '40%', background: '#E3E8F4', borderRadius: 8 }} /><div style={{ height: 10, width: '25%', marginTop: 8, background: '#E3E8F4', borderRadius: 8 }} /></div></div>
+          <div className="pulse" style={{ height: 12, marginTop: 18, background: '#E3E8F4', borderRadius: 8 }} /><div className="pulse" style={{ height: 12, marginTop: 10, background: '#E3E8F4', borderRadius: 8 }} /><div className="pulse" style={{ height: 12, width: '60%', marginTop: 10, background: '#E3E8F4', borderRadius: 8 }} />
+        </Card>
+      ))}
+    </>
+  }
+  if (state.kind === 'empty') return <Empty icon={<Users size={32} />} title="Aucun compte suivi" text="Synchronise les comptes suivis par Mia pour remplir ton fil."
+    cta={<Btn icon={RefreshCw} onClick={async () => { setState({ kind: 'loading' }); try { await syncAccounts() } catch { /* offline */ } load(true) }}>Synchroniser</Btn>} />
+  if (state.kind === 'offline') return <Empty icon={<WifiOff size={32} />} title="Pas de connexion" text="Les posts arrivent dès que tu es de nouveau en ligne. Tes cartes, elles, marchent sans internet."
+    cta={<Btn kind="secondary" icon={RotateCw} onClick={() => { setState({ kind: 'loading' }); load(true) }}>Réessayer</Btn>} />
+  const today = state.posts.filter(p => dayKey(new Date(p.createdAt)) === dayKey()).length
+  return <>
+    <BarRow left={`${today} post${today > 1 ? 's' : ''} aujourd’hui`} right={filter} />
+    {state.posts.map((p, i) => <PostCard key={p.uri} p={p} mt={i ? 16 : 0} onOpen={() => nav.push('Post', { uri: p.uri })} />)}
+  </>
+}
+
+export function Lire() {
+  const [seg, setSeg] = useState<Seg>(lastSeg)
+  const change = (s: Seg) => { lastSeg = s; setSeg(s) }
+  return (
+    <main style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', padding: 'var(--top) 20px calc(106px + var(--bottom))' }}>
+      <TabHeader title="Lire" sub="Des posts et des articles en français" />
+      <Segmented value={seg} onChange={change} />
+      <Tip />
+      {seg === 'Posts' ? <Posts /> : <Empty icon={<Newspaper size={32} />} title="Les actus arrivent bientôt" text="Les articles en français seront là dans la prochaine version." />}
+    </main>
+  )
+}
+
+/* ---------- Post et réponses ---------- */
+
+export function PostPage({ uri }: { uri: string }) {
+  const nav = useNav()
+  const [data, setData] = useState<{ post: Post; replies: Post[] } | null | 'error'>(null)
+  useEffect(() => { fetchThread(uri).then(setData).catch(() => setData('error')) }, [uri])
+  return (
+    <main className="page">
+      <SubHeader title="Post" onBack={nav.pop} />
+      {data === null && <p className="muted" style={{ textAlign: 'center', marginTop: 40 }}>Chargement…</p>}
+      {data === 'error' && <p className="ink2" style={{ textAlign: 'center', marginTop: 40 }}>Ce post n’a pas pu être chargé. Vérifie ta connexion.</p>}
+      {data && data !== 'error' && <>
+        <PostCard p={data.post} mt={0} />
+        {data.replies.length > 0 && <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--muted)', margin: '24px 0 0' }}>{data.replies.length} réponse{data.replies.length > 1 ? 's' : ''}</p>}
+        {data.replies.map(r => <PostCard key={r.uri} p={r} mt={12} showMenu={false} />)}
+      </>}
+    </main>
+  )
+}

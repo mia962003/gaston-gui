@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Clock3, Folder, Plus } from 'lucide-react'
 import panda from '../assets/panda.svg'
 import { db, defaultPackFor, wordKey } from '../db'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Pos, SpeakBtn, Translations } from '../ui/kit'
-import { cardWord, firstEn, firstPt, type Hit } from '../dict'
+import { cardWord, firstEn, firstPt, lookup, type Hit } from '../dict'
 import { ChoosePack, WordForm } from './WordSheets'
 
 const VERB_FORMS = ['participe', 'présent', 'imparfait', 'passé simple', 'futur', 'conditionnel', 'subjonctif', 'impératif']
@@ -97,4 +97,34 @@ export function NotFoundSheet({ word }: { word: string }) {
       </div>
     </SheetFrame>
   )
+}
+
+// Opened by pressing a word while reading: finds it in the dictionary, lets him switch between homonyms
+export function LookupSheet({ word }: { word: string }) {
+  const [hits, setHits] = useState<Hit[] | null>(null)
+  const [i, setI] = useState(0)
+  useEffect(() => { lookup(word).then(h => setHits(verbFormsFirst(h))) }, [word])
+  if (!hits) return <SheetFrame><div style={{ height: 160 }} /></SheetFrame>
+  if (hits.length === 0) return <NotFoundSheet word={word} />
+  return (
+    <>
+      {hits.length > 1 && (
+        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '-20px 0 16px', paddingBottom: 2, flex: 'none', scrollbarWidth: 'none' }}>
+          {hits.map((h, k) => (
+            <button key={k} type="button" onClick={() => setI(k)} aria-pressed={k === i}
+              style={{ height: 32, padding: '0 12px', borderRadius: 999, flex: 'none', fontSize: 14, fontWeight: k === i ? 600 : 500, whiteSpace: 'nowrap', transition: 'background .2s',
+                background: k === i ? 'var(--t50)' : '#fff', color: k === i ? 'var(--navy)' : 'var(--ink2)', boxShadow: k === i ? 'inset 0 0 0 1.5px var(--blue)' : 'inset 0 0 0 1px var(--line)' }}>
+              {h.lemma.w} <i style={{ color: 'var(--muted)', fontWeight: 400 }}>{h.lemma.p}</i>
+            </button>
+          ))}
+        </div>
+      )}
+      <DefinitionSheet key={i} hit={hits[i]} typed={word} />
+    </>
+  )
+}
+
+// In a sentence, "raté" is more often the verb than the adjective: show the conjugated-verb reading first
+function verbFormsFirst(h: Hit[]) {
+  return [...h].sort((a, b) => Number(!!b.form && b.lemma.p.startsWith('v')) - Number(!!a.form && a.lemma.p.startsWith('v')))
 }
