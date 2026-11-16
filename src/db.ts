@@ -87,7 +87,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  onboarded: false, level: 'A2', themes: [], minutes: 10, reminder: { on: true, time: '20:00' },
+  onboarded: false, level: 'A2', themes: [], minutes: 10, reminder: { on: false, time: '20:00' },
   translations: 'both', reviewMode: 'flip', direction: 'from-fr', tolerateTypos: true, rhythm: 'normal',
 }
 

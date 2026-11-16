@@ -67,6 +67,15 @@ function toPost(p: any): Post {
 }
 const french = (p: any) => !p.record?.langs || p.record.langs.some((l: string) => l.startsWith('fr'))
 
+// A post that is only a link (no words of its own) has nothing to read: skip it.
+// Posts with images or a quoted post still count.
+function hasSomethingToRead(p: any) {
+  const words = (p.record?.text ?? '').replace(/https?:\/\/\S+/g, '').replace(/\S+\.[a-z]{2,}\/\S*/gi, '').replace(/\S+\.(fr|com|org|net|io|be|ch|ca)\b/gi, '')
+  if (/\p{L}{2,}/u.test(words)) return true
+  const t: string = p.embed?.$type ?? ''
+  return /images|video|record/.test(t)
+}
+
 // The feed: each account's own posts (no reposts), newest first. Replies only if he switched them on.
 export async function fetchFeed(accounts: Account[], withReplies: boolean): Promise<Post[]> {
   const on = accounts.filter(a => a.on)
@@ -81,7 +90,7 @@ export async function fetchFeed(accounts: Account[], withReplies: boolean): Prom
           if (item.reason) continue // a repost
           if (item.post.author.did !== a.did || !french(item.post)) continue
           if (!withReplies && item.post.record?.reply) continue
-          if (item.post.record?.text?.trim() || item.post.embed) all.push(toPost(item.post))
+          if (hasSomethingToRead(item.post)) all.push(toPost(item.post))
         }
       } catch { /* one account failing doesn't stop the others */ }
     }

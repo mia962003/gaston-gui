@@ -5,7 +5,7 @@ import { db, getSettings, saveSettings } from './db'
 // sends a notification at the chosen time unless today's review is already done.
 // On iPhone this only works once Gaston is on the home screen.
 
-export type ReminderResult = 'ok' | 'unsupported' | 'denied' | 'error'
+export type ReminderResult = 'ok' | 'unsupported' | 'denied' | `error:${string}`
 
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 export const pushGranted = () => pushSupported() && Notification.permission === 'granted'
@@ -23,18 +23,26 @@ async function doneUntil() {
   return new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1, DAY_STARTS_AT).getTime()
 }
 
+const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0))
+
+// each step fails with a short code, shown in the toast, so a problem can be traced
+const step = async <T>(code: string, f: () => Promise<T>) => {
+  try { return await f() } catch (e) { throw new Error(`${code}-${e instanceof Error ? (e.name !== 'Error' ? e.name : e.message) : 'x'}`) }
+}
+
 async function subscription(create: boolean) {
-  const reg = await navigator.serviceWorker.ready
+  const reg = await step('sw', () => navigator.serviceWorker.ready)
   let sub = await reg.pushManager.getSubscription()
   if (!create) return sub
-  const { key } = await fetch('/api/push/key').then(r => r.json()) as { key: string }
+  const { key } = await step('cle', () => fetch('/api/push/key').then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() })) as { key: string }
   if (sub && b64u(sub.options.applicationServerKey) !== key) { await sub.unsubscribe().catch(() => {}); sub = null }
-  return sub ?? reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+  return sub ?? step('abo', () => reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(key) }))
 }
 
 async function register(time: string) {
   const sub = await subscription(true)
-  await post('/api/push/subscribe', { sub: sub!.toJSON(), time, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, doneUntil: await doneUntil() })
+  await step('serveur', () => post('/api/push/subscribe', { sub: sub!.toJSON(), time, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, doneUntil: 0 }))
+  reminderDone()
 }
 
 // Called from a tap (the permission prompt needs one)
@@ -42,7 +50,7 @@ export async function enableReminder(time: string): Promise<ReminderResult> {
   if (!pushSupported()) return 'unsupported'
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') return 'denied'
-  try { await register(time); return 'ok' } catch { return 'error' }
+  try { await register(time); return 'ok' } catch (e) { return `error:${e instanceof Error ? e.message : 'x'}` }
 }
 
 export async function disableReminder() {

@@ -8,7 +8,7 @@ import { PressText } from '../ui/PressText'
 import { ago, cachedFeed, fetchFeed, fetchThread, getLists, removeAccount, saveLists, syncAccounts, type Account, type Post } from '../bsky'
 import { sinceTwoAm } from '../dates'
 import { Tag } from '../ui/Tag'
-import { ALL_THEMES, SOURCES, cachedNews, fetchNews, getNewsPrefs, saveNewsPrefs, type Article, type NewsPrefs } from '../news'
+import { ALL_THEMES, DEFAULT_SOURCES, SOURCES, cachedNews, fetchNews, getNewsPrefs, saveNewsPrefs, type Article, type NewsPrefs } from '../news'
 
 type Seg = 'Posts' | 'Actus'
 let lastSeg: Seg = 'Posts'
@@ -318,7 +318,7 @@ export function PostPage({ uri }: { uri: string }) {
 /* ---------- Actus ---------- */
 
 let memNews: { list: Article[]; at: number } | null = null
-const srcOf = (id: string) => SOURCES.find(s => s.id === id)!
+const srcOf = (id: string) => SOURCES.find(s => s.id === id) ?? SOURCES[1]
 
 function SourceLine({ a }: { a: Article }) {
   const s = srcOf(a.source)
@@ -357,7 +357,7 @@ function FilterActus({ prefs, choices, onApply }: { prefs: NewsPrefs; choices: s
   return (
     <SheetFrame title="Filtrer les actus" footer={
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <button type="button" onClick={() => setP({ themes: [], sources: SOURCES.filter(s => s.id !== 'lemonde').map(s => s.id) })} style={{ height: 44, padding: '0 16px', fontWeight: 600, color: 'var(--ink2)' }}>Réinitialiser</button>
+        <button type="button" onClick={() => setP({ themes: [], sources: DEFAULT_SOURCES })} style={{ height: 44, padding: '0 16px', fontWeight: 600, color: 'var(--ink2)' }}>Réinitialiser</button>
         <Btn style={{ flex: 1 }} onClick={() => onApply(p)}>Afficher les résultats</Btn>
       </div>
     }>
@@ -423,7 +423,7 @@ function Actus({ tick, onDone }: { tick: number; onDone: () => void }) {
   if (!shown.length) return <>
     <BarRow left="0 article" right={filter} />
     <Empty icon={<Newspaper size={32} />} title="Aucun article pour ces filtres" text="Essaie d’autres thèmes, ou réactive une source."
-      cta={<Btn kind="secondary" onClick={() => apply({ themes: [], sources: SOURCES.filter(s => s.id !== 'lemonde').map(s => s.id) })}>Réinitialiser les filtres</Btn>} />
+      cta={<Btn kind="secondary" onClick={() => apply({ themes: [], sources: DEFAULT_SOURCES })}>Réinitialiser les filtres</Btn>} />
   </>
   return <>
     <BarRow left={`${today} article${today > 1 ? 's' : ''} aujourd’hui`} right={filter} />
@@ -439,13 +439,14 @@ const fullCache = new Map<string, Full>()
 export function ArticlePage({ a }: { a: Article }) {
   const nav = useNav()
   const s = srcOf(a.source)
-  const [full, setFull] = useState<Full | null | 'failed'>(fullCache.get(a.link) ?? null)
+  // full-text feeds already brought the whole article
+  const [full, setFull] = useState<Full | null | 'failed'>(a.body ? { image: '', blocks: a.body } : fullCache.get(a.link) ?? null)
   useEffect(() => {
-    if (fullCache.has(a.link) || !a.link) { if (!a.link) setFull('failed'); return }
+    if (a.body || fullCache.has(a.link) || !a.link) { if (!a.link && !a.body) setFull('failed'); return }
     fetch(`/api/article?url=${encodeURIComponent(a.link)}`).then(r => (r.ok ? r.json() : Promise.reject()))
       .then((f: Full) => { if (f.blocks.length) { fullCache.set(a.link, f); setFull(f) } else setFull('failed') })
       .catch(() => setFull('failed'))
-  }, [a.link])
+  }, [a.link, a.body])
   const words = full && full !== 'failed' ? full.blocks.reduce((n, b) => n + b.text.split(/\s+/).length, 0) : (a.title + ' ' + a.summary).split(/\s+/).length
   const image = (full && full !== 'failed' && full.image) || a.image
   return (

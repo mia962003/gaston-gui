@@ -1,15 +1,10 @@
 import { db, getSettings } from './db'
-import { TOPICS, feedUrl } from '../worker/feeds'
+import { SOURCE_DEFS, TOPICS, feedUrl, type SourceDef } from '../worker/feeds'
 
-// Actus: French news from public RSS feeds, fetched through Gaston's small server (worker/index.ts).
-export interface Source { id: string; name: string; sub: string; letter: string; color: string; level: string }
-export const SOURCES: Source[] = [
-  { id: 'unjour', name: '1jour1actu', sub: 'L’actu expliquée simplement', letter: '1', color: '#1A8AA6', level: 'A2' },
-  { id: 'franceinfo', name: 'franceinfo', sub: 'Actualité', letter: 'F', color: '#E5484D', level: 'B1' },
-  { id: 'vingtminutes', name: '20 Minutes', sub: 'Actualité', letter: '2', color: '#141A33', level: 'B1' },
-  { id: 'rfi', name: 'RFI', sub: 'Actualité du monde', letter: 'R', color: '#C2408E', level: 'B1' },
-  { id: 'lemonde', name: 'Le Monde', sub: 'Actualité', letter: 'M', color: '#4A5375', level: 'B2' },
-]
+// Actus: French news from public feeds, fetched through Gaston's small server (worker/index.ts).
+export type Source = SourceDef
+export const SOURCES: Source[] = SOURCE_DEFS
+const DEFAULT_ON = SOURCES.filter(s => s.on).map(s => s.id)
 
 // Topics come from the news sites' own sections (worker/feeds.ts)
 export const ALL_THEMES = Object.keys(TOPICS)
@@ -19,33 +14,55 @@ const ALIASES: Record<string, string> = { Littérature: 'Livres', Écologie: 'Pl
 const MIX = ['Sport', 'Culture', 'Cinéma', 'Musique', 'Tech', 'Science', 'Santé', 'Planète']
 const PER_FEED = 12
 
-export interface Article { id: string; source: string; title: string; summary: string; link: string; date: string; image?: string; themes: string[] }
+export interface Article { id: string; source: string; title: string; summary: string; link: string; date: string; image?: string; themes: string[]; body?: { text: string; h: boolean }[] }
 
 const strip = (html: string) => {
   const d = new DOMParser().parseFromString(html, 'text/html')
   return (d.body.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
+// A feed that carries the whole article: keep its paragraphs, so it opens complete with no trip to the site
+function bodyOf(html: string) {
+  if (html.length < 1500) return undefined
+  const d = new DOMParser().parseFromString(html, 'text/html')
+  const blocks = [...d.body.querySelectorAll('p, h2, h3')]
+    .map(el => ({ text: (el.textContent ?? '').replace(/\s+/g, ' ').trim(), h: el.tagName !== 'P' }))
+    .filter(b => b.h ? b.text.length > 3 : b.text.length >= 30)
+  return blocks.reduce((n, b) => n + b.text.length, 0) > 1200 ? blocks.slice(0, 80) : undefined
+}
+
 async function fetchSource(s: Source, topic?: string): Promise<Article[]> {
   const r = await fetch(`/api/rss?src=${s.id}${topic ? `&topic=${encodeURIComponent(topic)}` : ''}`)
   if (!r.ok) throw new Error(s.id)
   const xml = new DOMParser().parseFromString(await r.text(), 'application/xml')
-  return [...xml.querySelectorAll('item')].slice(0, PER_FEED).map(it => {
-    const get = (sel: string) => it.querySelector(sel)?.textContent?.trim() ?? ''
+  const tags = topic ? [topic] : s.topic ? [s.topic] : []
+  // RSS (<item>) or Atom (<entry>)
+  const items = [...xml.querySelectorAll('item')]
+  const entries = items.length ? items : [...xml.getElementsByTagNameNS('*', 'entry')]
+  return entries.slice(0, PER_FEED).map(it => {
+    const get = (sel: string) => it.getElementsByTagName(sel)[0]?.textContent?.trim() ?? ''
+    const full = it.getElementsByTagNameNS('*', 'encoded')[0]?.textContent ?? (items.length ? '' : get('content'))
     const title = strip(get('title'))
-    const summary = strip(get('description')).slice(0, 600)
+    const summary = strip(get('description') || get('summary') || full).slice(0, 600)
     const media = it.getElementsByTagNameNS('*', 'content')[0]?.getAttribute('url') || it.getElementsByTagNameNS('*', 'thumbnail')[0]?.getAttribute('url')
     const encl = it.querySelector('enclosure[type^="image"]')?.getAttribute('url')
-    const link = get('link')
-    return { id: link || title, source: s.id, title, summary, link, date: new Date(get('pubDate') || Date.now()).toISOString(), image: media || encl || undefined, themes: topic ? [topic] : [] }
+    const link = get('link') || it.querySelector('link[rel="alternate"], link')?.getAttribute('href') || ''
+    const date = get('pubDate') || get('published') || get('updated') || get('dc:date')
+    return { id: link || title, source: s.id, title, summary, link, date: new Date(date || Date.now()).toISOString(), image: media || encl || undefined, themes: tags, body: bodyOf(full) }
   }).filter(a => a.title)
 }
 
-export interface NewsPrefs { sources: string[]; themes: string[] } // empty themes = all themes
+export interface NewsPrefs { sources: string[]; themes: string[]; known?: string[] } // empty themes = all themes
+export const DEFAULT_SOURCES = DEFAULT_ON
+// sources added to Gaston later are switched on for him too (unless they're off by default)
 export async function getNewsPrefs(): Promise<NewsPrefs> {
-  return { sources: SOURCES.filter(s => s.id !== 'lemonde').map(s => s.id), themes: [], ...((await db.kv.get('news'))?.value as Partial<NewsPrefs> | undefined) }
+  const saved = (await db.kv.get('news'))?.value as NewsPrefs | undefined
+  if (!saved) return { sources: DEFAULT_ON, themes: [] }
+  const known = saved.known ?? ['unjour', 'franceinfo', 'vingtminutes', 'rfi', 'lemonde']
+  const added = DEFAULT_ON.filter(id => !known.includes(id))
+  return { ...saved, sources: [...saved.sources.filter(id => SOURCES.some(s => s.id === id)), ...added] }
 }
-export const saveNewsPrefs = (p: NewsPrefs) => db.kv.put({ key: 'news', value: p })
+export const saveNewsPrefs = (p: NewsPrefs) => db.kv.put({ key: 'news', value: { ...p, known: SOURCES.map(s => s.id) } })
 
 // What to fetch: the chosen topics, or else the front pages plus his favourite topics (or a varied mix)
 export async function topicsToFetch(prefs: NewsPrefs) {
@@ -59,7 +76,7 @@ export async function fetchNews(): Promise<Article[]> {
   const topics = await topicsToFetch(prefs)
   const sources = SOURCES.filter(s => prefs.sources.includes(s.id))
   const jobs = [
-    ...(prefs.themes.length ? [] : sources.map(s => fetchSource(s))),
+    ...sources.filter(s => !prefs.themes.length || (s.topic && prefs.themes.includes(s.topic))).map(s => fetchSource(s)),
     ...sources.flatMap(s => topics.filter(t => feedUrl(s.id, t)).map(t => fetchSource(s, t))),
   ]
   const lists = await Promise.allSettled(jobs)

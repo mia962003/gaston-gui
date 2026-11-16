@@ -173,13 +173,13 @@ export function Revision({ packId }: { packId?: string }) {
     const a = cardRef.current, below = belowRef.current
     ;(document.activeElement as HTMLElement | null)?.blur()
     await Promise.all([
-      a?.animate([{ transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }, { transform: `${P} rotateY(90deg) scale(1.07)`, boxShadow: LIFT_SHADOW }], { duration: 560, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' }).finished,
+      a?.animate([{ transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }, { transform: `${P} rotateY(90deg) scale(1.07)`, boxShadow: LIFT_SHADOW }], { duration: 280, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' }).finished,
       below?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px)' }], { duration: 300, fill: 'forwards' }).finished,
     ])
     setSide('back')
     requestAnimationFrame(() => {
       cardRef.current?.getAnimations().forEach(x => x.cancel())
-      cardRef.current?.animate([{ transform: `${P} rotateY(-90deg) scale(1.07)`, boxShadow: LIFT_SHADOW }, { transform: `${P} rotateY(6deg) scale(1.01)`, offset: .72 }, { transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }], { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)' })
+      cardRef.current?.animate([{ transform: `${P} rotateY(-90deg) scale(1.07)`, boxShadow: LIFT_SHADOW }, { transform: `${P} rotateY(6deg) scale(1.01)`, offset: .72 }, { transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }], { duration: 450, easing: 'cubic-bezier(.2,.7,.3,1)' })
       const rest = belowRef.current ? [...belowRef.current.children] as HTMLElement[] : []
       belowRef.current?.getAnimations().forEach(x => x.cancel())
       rest.forEach((n, k) => n.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 0, transform: 'translateY(18px)', offset: .35 + k * .08 }, { opacity: 1, transform: 'none' }], { duration: 900 + k * 80 }))

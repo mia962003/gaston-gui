@@ -7,9 +7,9 @@ import { Btn, Card, Switch, TabHeader } from '../ui/kit'
 import { NAME } from '../config'
 import { readBackup, restoreBackup, saveBackup, type Backup } from '../backup'
 import { motsLabel } from '../sheets/WordSheets'
-import { disableReminder, enableReminder, testReminder, type ReminderResult } from '../reminders'
+import { disableReminder, enableReminder, testReminder, } from '../reminders'
 
-const REMINDER_PROBLEM: Record<Exclude<ReminderResult, 'ok'>, string> = {
+const REMINDER_PROBLEM: Record<'unsupported' | 'denied' | 'error', string> = {
   unsupported: 'Pour recevoir les rappels, ajoute d’abord Gaston à ton écran d’accueil.',
   denied: 'Les notifications sont bloquées. Autorise-les dans Réglages, puis Notifications, puis Gaston.',
   error: 'Le rappel n’a pas pu être activé. Réessaie dans un moment.',
@@ -90,7 +90,7 @@ export function Profil() {
   const setReminder = async (on: boolean, time: string) => {
     if (!on) { set({ reminder: { on, time } }); disableReminder(); return }
     const r = await enableReminder(time)
-    if (r !== 'ok') { nav.toast(REMINDER_PROBLEM[r]); return }
+    if (r !== 'ok') { nav.toast(r.startsWith('error') ? `${REMINDER_PROBLEM.error} (code\u00a0: ${r.slice(6)})` : REMINDER_PROBLEM[r as 'unsupported' | 'denied']); return }
     const wasOn = s?.reminder.on
     set({ reminder: { on, time } })
     nav.toast(wasOn ? 'Tes modifications sont enregistrées.' : `Le rappel est activé, tous les jours à ${hour(time)}.`)

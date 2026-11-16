@@ -4,7 +4,7 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, Ellipsis, FolderInput, Fo
 import { db, addedGastonPacks, type Pack, type Word } from '../db'
 import { dayKey } from '../dates'
 import { SheetFrame, useNav } from '../nav'
-import { Btn, Card, CheckBox, RoundBtn, SubHeader, TabHeader } from '../ui/kit'
+import { Btn, Card, CheckBox, RevealHeader, RoundBtn, SubHeader, TabHeader } from '../ui/kit'
 import { PackIcon, type Tone } from '../ui/packIcons'
 import { PandaCard } from '../ui/PandaCard'
 import { Tag } from '../ui/Tag'
@@ -316,11 +316,11 @@ export function MonPack({ packId }: { packId: string }) {
     return (
       <>
         <main className="page">
-          <header style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '-8px 0 16px' }}>
+          <RevealHeader><header style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <RoundBtn label="Annuler" icon={X} onClick={() => setSel(null)} />
             <b style={{ flex: 1, textAlign: 'center', fontWeight: 700, fontSize: 17 }}>{sel.length} sélectionné{sel.length > 1 ? 's' : ''}</b>
             <button type="button" onClick={() => setSel(all ? [] : words.map(w => w.id!))} style={{ fontSize: 15, fontWeight: 600, color: 'var(--navy)', width: 64, textAlign: 'right' }}>{all ? 'Aucun' : 'Tout'}</button>
-          </header>
+          </header></RevealHeader>
           <Card style={{ padding: '4px 18px' }}>
             {words.map((w, i) => <WordLine key={w.id} w={w} first={i === 0} check={sel.includes(w.id!)} onClick={() => toggle(w.id!)} />)}
           </Card>
@@ -335,11 +335,11 @@ export function MonPack({ packId }: { packId: string }) {
 
   const head = (
     <>
-      <header style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '-8px 0 16px' }}>
+      <RevealHeader><header style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <RoundBtn label="Retour" icon={ChevronLeft} onClick={nav.pop} />
         <span style={{ flex: 1 }} />
         <RoundBtn label="Options du pack" icon={Ellipsis} onClick={() => nav.openSheet(<PackOptions pack={pack} />)} />
-      </header>
+      </header></RevealHeader>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <PackIcon icon={pack.icon} tone={pack.tone as Tone} size={64} />
         <div style={{ flex: 1, minWidth: 0 }}>
