@@ -138,3 +138,8 @@ input[type=search] { -webkit-appearance: none; appearance: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .pulse { animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .45; } }
+
+/* subpage back header: sticky, hides while scrolling down, slides back on scroll up */
+.subhead { position: sticky; top: 0; z-index: 20; margin: calc(-1 * var(--top)) -20px 6px; padding: calc(var(--top) - 8px) 20px 10px; background: var(--bg); transition: transform .25s ease, box-shadow .25s ease; }
+.subhead-away { transform: translateY(-100%); }
+.subhead-up { box-shadow: 0 1px 0 var(--line), 0 6px 16px rgba(25,51,158,.06); }

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, CircleAlert, CircleDashed, Folder, Pencil, Plus, Trash2 } from 'lucide-react'
-import { db, wordKey, type Pack, type Word } from '../db'
+import { db, defaultPackFor, wordKey, type Pack, type Word } from '../db'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Lang, Pos, RadioDot, SpeakBtn, Translations } from '../ui/kit'
 import { PackIcon, type Tone } from '../ui/packIcons'
@@ -122,7 +122,8 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
   const [pt, setPt] = useState(word?.pt ?? initial?.pt ?? '')
   const [en, setEn] = useState(word?.en ?? initial?.en ?? '')
   const [example, setExample] = useState(word?.example ?? '')
-  const [packId, setPackId] = useState<string | null>(word?.packId ?? null)
+  const [packId, setPackId] = useState<string | null>(word ? word.packId ?? null : initial?.packId ?? null)
+  const [packTouched, setPackTouched] = useState(editing)
   const [view, setView] = useState<'form' | 'pack'>('form')
 
   const dup = useLiveQuery(async () => {
@@ -131,40 +132,41 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
     return (await db.words.toArray()).find(w => w.id !== word?.id && wordKey(w.fr) === k)
   }, [fr, word?.id])
 
+  if (view === 'pack') {
+    return <ChoosePack title={fr.trim() ? `Choisir un pack pour «\u00a0${fr.trim()}\u00a0»` : undefined} selected={packId} onBack={() => setView('form')} onPick={id => { setPackId(id); setPackTouched(true); setView('form') }} />
+  }
 
   const ready = fr.trim() && pt.trim() && !dup
-  const data = (pack: string | null) => ({ fr: fr.trim(), pt: pt.trim(), en: en.trim(), example: example.trim() || undefined, packId: pack })
-  // a new word always goes through the pack page, with nothing preselected
-  const add = async (pack: string | null) => {
-    await db.words.add({ ...data(pack), pos: initial?.pos ?? '', source: 'hand', createdAt: Date.now(), due: 0 })
-    nav.closeSheet()
-    nav.toast('Ce mot a été ajouté à tes cartes.')
-  }
   const save = async () => {
     if (!ready) return
-    if (!editing) { setView('pack'); return }
-    await db.words.update(word!.id!, data(packId))
-    nav.openSheet(<FicheMot id={word!.id!} />)
-    nav.toast('Tes modifications sont enregistrées.')
+    const data = { fr: fr.trim(), pt: pt.trim(), en: en.trim(), example: example.trim() || undefined, packId }
+    if (editing) {
+      await db.words.update(word!.id!, data)
+      nav.openSheet(<FicheMot id={word!.id!} />)
+      nav.toast('Tes modifications sont enregistrées.')
+    } else {
+      await db.words.add({ ...data, pos: initial?.pos ?? '', source: 'hand', createdAt: Date.now(), due: 0 })
+      nav.closeSheet()
+      nav.toast('Ce mot a été ajouté à tes cartes.')
+    }
   }
-  const onFr = setFr
-  if (view === 'pack') {
-    const title = `Choisir un pack pour «\u00a0${fr.trim()}\u00a0»`
-    if (!editing) return <ChoosePack title={title} selected={undefined} cta="Ajouter à mes cartes" onPick={add} />
-    return <ChoosePack title={title} selected={packId} onBack={() => setView('form')} onPick={id => { setPackId(id); setView('form') }} />
+  // a typed word like "se réveiller" suggests the Verbes pack until a pack is picked by hand
+  const onFr = (v: string) => {
+    setFr(v)
+    if (!packTouched && !initial?.packId) setPackId(defaultPackFor(/^(se |s'|s’)/i.test(v.trim()) ? 'v.' : ''))
   }
 
   return (
     <SheetFrame title={editing ? 'Modifier le mot' : 'Ajouter à la main'}
       footer={<Btn kind={ready ? 'primary' : 'disabled'} icon={editing ? undefined : Plus} onClick={save}>{editing ? 'Enregistrer' : 'Ajouter à mes cartes'}</Btn>}>
       <div style={{ marginTop: -10 }}>
-        <Field label="Mot ou expression" value={fr} onChange={onFr} placeholder="la grasse matinée" error={!!dup} >
+        <Field label="Mot ou expression" value={fr} onChange={onFr} placeholder="la grasse matinée" error={!!dup}>
           {dup && <Err action={<button type="button" onClick={() => nav.openSheet(<FicheMot id={dup.id!} />)} style={{ fontSize: 14, fontWeight: 600, color: 'var(--navy)', flex: 'none' }}>Voir le mot</button>}>Ce mot est déjà dans tes cartes.</Err>}
         </Field>
         <Field label="Portugais" lang="PT" value={pt} onChange={setPt} placeholder="ex. dormir até tarde" />
         <Field label="Anglais" lang="EN" value={en} onChange={setEn} placeholder="ex. a lie-in" optional />
         <Field label="Exemple" value={example} onChange={setExample} placeholder="Une phrase où tu l’as vu" optional />
-        {editing && <PackSelect packId={packId} onOpen={() => setView('pack')} />}
+        <PackSelect packId={packId} optional={!editing} onOpen={() => setView('pack')} />
       </div>
     </SheetFrame>
   )
@@ -172,12 +174,11 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
 
 /* ---------- Choisir un pack (+ créer un pack) ---------- */
 
-// selected undefined = nothing picked yet (a new word never gets a pack chosen for it)
 export function ChoosePack({ selected, onPick, onBack, title = 'Choisir un pack', allowNone = true, cta = 'Valider' }: {
-  selected: string | null | undefined; onPick: (id: string | null) => void; onBack?: () => void; title?: string; allowNone?: boolean; cta?: string
+  selected: string | null; onPick: (id: string | null) => void; onBack?: () => void; title?: string; allowNone?: boolean; cta?: string
 }) {
   const packs = usePacksWithCounts()
-  const [sel, setSel] = useState<string | null | undefined>(selected)
+  const [sel, setSel] = useState<string | null>(selected)
   const [creating, setCreating] = useState(false)
   if (creating) return <CreatePack onDone={id => { setCreating(false); if (id) setSel(id) }} />
   const row = (key: string, icon: ReactNode, name: string, sub: string | null, on: boolean, onClick: () => void, first: boolean) => (
@@ -189,7 +190,7 @@ export function ChoosePack({ selected, onPick, onBack, title = 'Choisir un pack'
     </button>
   )
   return (
-    <SheetFrame title={title} footer={<Btn kind={sel === undefined || (!allowNone && !sel) ? 'disabled' : 'primary'} onClick={() => { if (sel !== undefined) onPick(sel) }}>{cta}</Btn>}>
+    <SheetFrame title={title} footer={<Btn kind={!allowNone && !sel ? 'disabled' : 'primary'} onClick={() => onPick(sel)}>{cta}</Btn>}>
       {allowNone && <p className="muted" style={{ fontSize: 15, margin: '-10px 0 12px' }}>Un mot ne peut être que dans un pack.</p>}
       <div role="radiogroup">
         {allowNone && row('none', <span style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--grey)', color: 'var(--muted)', display: 'grid', placeItems: 'center', flex: 'none' }}><CircleDashed size={18} /></span>, 'Aucun pack', null, sel === null, () => setSel(null), true)}
