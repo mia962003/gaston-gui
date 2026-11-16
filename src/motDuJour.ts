@@ -11,23 +11,25 @@ export type MotDuJour = PackWord & { example?: string }
 const WORDS = list as MotDuJour[]
 const IN_PACKS = new Set(PACKS.flatMap(p => p.words.map(w => wordKey(w.fr))))
 
-type Saved = { date: string; word: MotDuJour; shown: string[] }
+// bump when the list changes, so today's word is picked again from the new list
+const LIST = 2
+type Saved = { date: string; word: MotDuJour; shown: string[]; list?: number }
 let memo: Saved | null = null
 
 export async function wordOfTheDay(): Promise<MotDuJour> {
   const date = dayKey()
   if (memo?.date === date) return memo.word
   const saved = (await db.kv.get('motDuJour'))?.value as Saved | undefined
-  if (saved?.date === date) { memo = saved; return saved.word }
+  if (saved?.date === date && saved.list === LIST) { memo = saved; return saved.word }
   const mine = new Set((await db.words.toArray()).map(w => wordKey(w.fr)))
-  const shown = new Set(saved?.shown ?? [])
+  const shown = new Set(saved?.list === LIST ? saved.shown : [])
   const free = WORDS.filter(w => !IN_PACKS.has(wordKey(w.fr)) && !mine.has(wordKey(w.fr)))
   const fresh = free.filter(w => !shown.has(wordKey(w.fr)))
   const pool = fresh.length ? fresh : free.length ? free : WORDS // all seen: start the list again
   let h = 0
   for (const c of date) h = (h * 31 + c.charCodeAt(0)) >>> 0
   const word = pool[h % pool.length]
-  memo = { date, word, shown: [...(fresh.length ? shown : []), wordKey(word.fr)] }
+  memo = { date, word, shown: [...(fresh.length ? shown : []), wordKey(word.fr)], list: LIST }
   await db.kv.put({ key: 'motDuJour', value: memo })
   return word
 }
