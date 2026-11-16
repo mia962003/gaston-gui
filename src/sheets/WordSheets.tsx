@@ -133,7 +133,7 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
   }, [fr, word?.id])
 
   if (view === 'pack') {
-    return <ChoosePack selected={packId} onBack={() => setView('form')} onPick={id => { setPackId(id); setPackTouched(true); setView('form') }} />
+    return <ChoosePack title={fr.trim() ? `Choisir un pack pour «\u00a0${fr.trim()}\u00a0»` : undefined} selected={packId} onBack={() => setView('form')} onPick={id => { setPackId(id); setPackTouched(true); setView('form') }} />
   }
 
   const ready = fr.trim() && pt.trim() && !dup
@@ -160,7 +160,7 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
     <SheetFrame title={editing ? 'Modifier le mot' : 'Ajouter à la main'}
       footer={<Btn kind={ready ? 'primary' : 'disabled'} icon={editing ? undefined : Plus} onClick={save}>{editing ? 'Enregistrer' : 'Ajouter à mes cartes'}</Btn>}>
       <div style={{ marginTop: -10 }}>
-        <Field label="Mot ou expression" value={fr} onChange={onFr} placeholder="la grasse matinée" error={!!dup} autoFocus={!editing && !initial?.fr}>
+        <Field label="Mot ou expression" value={fr} onChange={onFr} placeholder="la grasse matinée" error={!!dup}>
           {dup && <Err action={<button type="button" onClick={() => nav.openSheet(<FicheMot id={dup.id!} />)} style={{ fontSize: 14, fontWeight: 600, color: 'var(--navy)', flex: 'none' }}>Voir le mot</button>}>Ce mot est déjà dans tes cartes.</Err>}
         </Field>
         <Field label="Portugais" lang="PT" value={pt} onChange={setPt} placeholder="ex. dormir até tarde" />

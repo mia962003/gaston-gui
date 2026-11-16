@@ -2,13 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Ellipsis, FolderInput, FolderMinus, FolderOpen, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
 import { db, addedGastonPacks, type Pack, type Word } from '../db'
+import { dayKey } from '../dates'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Card, CheckBox, RoundBtn, SubHeader, TabHeader } from '../ui/kit'
 import { PackIcon, type Tone } from '../ui/packIcons'
 import { PandaCard } from '../ui/PandaCard'
 import { Tag } from '../ui/Tag'
 import { BOOSTS, THEME_PACKS, gastonPack, lookOf } from '../data/packs'
-import { addGastonPack, deletePack, moveWords } from '../packActions'
+import { addGastonPack, deletePack, moveWords, removeGastonPack } from '../packActions'
 import { useQueue } from '../queue'
 import { ChoosePack, CreatePack, FicheMot, motsLabel, usePacksWithCounts } from '../sheets/WordSheets'
 
@@ -82,7 +83,7 @@ export function GastonPackSheet({ id }: { id: string }) {
   }
   return (
     <SheetFrame footer={added
-      ? <Btn kind="secondary" icon={Check} disabled>Déjà dans tes packs</Btn>
+      ? <Btn kind="secondary" icon={Check} onClick={() => nav.openSheet(<RemoveGastonPack id={id} />)}>Déjà dans tes packs</Btn>
       : <Btn icon={Plus} onClick={add} disabled={busy}>{boost ? `Ajouter à mes ${boost.into}` : 'Ajouter le pack'}</Btn>}
       // the pack's name and description stay put; only the list of words scrolls
       header={<div style={{ paddingBottom: 16 }}>
@@ -104,6 +105,31 @@ export function GastonPackSheet({ id }: { id: string }) {
   )
 }
 
+function RemoveGastonPack({ id }: { id: string }) {
+  const nav = useNav()
+  const gp = gastonPack(id)!
+  const boost = BOOSTS.find(b => b.id === id)
+  const go = async () => {
+    await removeGastonPack(id)
+    nav.closeSheet()
+    nav.toast(boost ? 'Ces mots ont été retirés de ton pack.' : `Le pack «\u00a0${gp.name}\u00a0» a été retiré.`)
+  }
+  return (
+    <SheetFrame footer={<><Btn kind="danger" onClick={go}>{boost ? 'Retirer ces mots' : 'Retirer le pack'}</Btn><Btn kind="secondary" style={{ marginTop: 12 }} onClick={nav.closeSheet}>Annuler</Btn></>}>
+      <div style={{ textAlign: 'center' }}>
+        <span style={{ width: 64, height: 64, borderRadius: 999, background: 'var(--red-bg)', color: 'var(--red)', display: 'inline-grid', placeItems: 'center' }}><Trash2 size={28} /></span>
+        <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginTop: 16 }}>
+          {boost ? <>Retirer les {boost.label}&nbsp;?</> : <>Retirer le pack <span style={{ whiteSpace: 'nowrap' }}>«&nbsp;{gp.name}&nbsp;»&nbsp;?</span></>}
+        </h2>
+        <p className="ink2" style={{ marginTop: 8 }}>
+          {boost ? `Ils seront supprimés de ton pack ${boost.into.charAt(0).toUpperCase() + boost.into.slice(1)}, avec leurs progrès de révision. Les mots que tu as ajoutés toi-même restent.`
+            : 'Ses mots seront supprimés de tes cartes, avec leurs progrès de révision. Les mots que tu as ajoutés toi-même restent dans Mes mots.'}
+        </p>
+      </div>
+    </SheetFrame>
+  )
+}
+
 /* ---------- Onglet Cartes ---------- */
 
 export function Cartes() {
@@ -112,6 +138,7 @@ export function Cartes() {
   const total = useLiveQuery(() => db.words.count(), [])
   const packs = usePacksWithCounts()
   const added = useLiveQuery(addedGastonPacks, [], [] as string[])
+  const started = useLiveQuery(async () => ((await db.days.get(dayKey()))?.reviewed ?? 0) > 0, [], false)
   if (!q || total === undefined) return null
 
   let hero: ReactNode
@@ -124,7 +151,7 @@ export function Cartes() {
         <h2 className="h2" style={{ fontSize: 24 }}>{q.total} carte{q.total > 1 ? 's' : ''} t’attend{q.total > 1 ? 'ent' : ''}</h2>
         <p className="ink2" style={{ marginTop: 4 }}>Environ {min} minute{min > 1 ? 's' : ''}.</p>
         <Stack total={q.total} reviews={q.reviews} news={q.news} />
-        <Btn onClick={() => nav.push('Revision')}>Commencer la révision</Btn>
+        <Btn onClick={() => nav.push('Revision')}>{started ? 'Continuer la révision' : 'Commencer la révision'}</Btn>
       </div>
     )
   } else {
@@ -178,7 +205,8 @@ function BoostRow({ id, first, added }: { id: string; first?: boolean; added: bo
       style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '12px 0', textAlign: 'left', borderTop: first ? undefined : '1px solid var(--line)' }}>
       <PackIcon icon={icon} tone={tone} size={40} />
       <span style={{ flex: 1 }}><b style={{ display: 'block', fontWeight: 600 }}>{b.label}</b><span style={{ fontSize: 13, color: 'var(--muted)' }}>{added ? 'Déjà dans tes ' + b.into : 'S’ajoute à tes ' + b.into}</span></span>
-      <span style={{ width: 40, height: 40, borderRadius: 999, background: 'var(--t50)', color: 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none' }}>{added ? <Check size={20} /> : <Plus size={20} />}</span>
+      <span role="button" aria-label={added ? 'Retirer' : 'Ajouter'} onClick={e => { e.stopPropagation(); nav.openSheet(added ? <RemoveGastonPack id={id} /> : <GastonPackSheet id={id} />) }}
+        style={{ width: 40, height: 40, borderRadius: 999, background: added ? 'var(--blue)' : 'var(--t50)', color: added ? '#fff' : 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none', transition: 'background .2s' }}>{added ? <Check size={20} /> : <Plus size={20} />}</span>
     </button>
   )
 }

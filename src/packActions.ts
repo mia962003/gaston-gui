@@ -47,3 +47,23 @@ export async function deletePack(id: string) {
     await db.kv.put({ key: 'gastonAdded', value: added.filter(x => !gone.has(x)) })
   })
 }
+
+// Takes a Gaston pack back out. A theme pack is deleted with the words it brought;
+// a big list (300 verbes...) removes its words from his starter pack. Words he added himself stay.
+export async function removeGastonPack(id: string) {
+  const gp = gastonPack(id)
+  if (!gp) return
+  const boost = BOOSTS.find(b => b.id === id)
+  const target = boost ? boost.into : gp.id
+  const listed = new Set(gp.words.map(w => wordKey(w.fr)))
+  await db.transaction('rw', db.words, db.packs, db.kv, async () => {
+    const ws = await db.words.where('packId').equals(target).toArray()
+    await db.words.bulkDelete(ws.filter(w => w.source === 'pack' && listed.has(wordKey(w.fr))).map(w => w.id!))
+    if (!boost) {
+      await db.words.where('packId').equals(target).modify({ packId: null })
+      await db.packs.delete(target)
+    }
+    const added = await addedGastonPacks()
+    await db.kv.put({ key: 'gastonAdded', value: added.filter(x => x !== id) })
+  })
+}

@@ -1,7 +1,8 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronLeft, Check, Volume2, X, type LucideIcon } from 'lucide-react'
 import croissant from '../assets/croissant.svg'
 import { useSettings } from '../db'
+import { say } from '../dict'
 
 type BtnKind = 'primary' | 'secondary' | 'disabled' | 'danger' | 'ghost'
 
@@ -33,13 +34,32 @@ export function TabHeader({ title, sub }: { title: string; sub?: string }) {
   )
 }
 
+// Back header of a subpage: scrolls away while reading, comes back as soon as you scroll up a bit
 export function SubHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [state, setState] = useState<'rest' | 'up' | 'away'>('rest')
+  useEffect(() => {
+    const layer = ref.current?.closest('.layer')
+    if (!layer) return
+    let last = layer.scrollTop
+    const onScroll = () => {
+      const y = layer.scrollTop, h = ref.current?.offsetHeight ?? 80
+      if (y <= 4) setState('rest')
+      else if (y < last - 6) setState('up')
+      else if (y > last + 6 && y > h) setState('away')
+      if (Math.abs(y - last) > 6 || y <= 4) last = y
+    }
+    layer.addEventListener('scroll', onScroll, { passive: true })
+    return () => layer.removeEventListener('scroll', onScroll)
+  }, [])
   return (
-    <header style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '-8px 0 16px' }}>
-      <RoundBtn label="Retour" icon={ChevronLeft} onClick={onBack} />
-      <h2 className="title" style={{ fontSize: 22, flex: 1, textAlign: 'center' }}>{title}</h2>
-      <span style={{ width: 44, flex: 'none' }} />
-    </header>
+    <div ref={ref} className={`subhead subhead-${state}`}>
+      <header style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <RoundBtn label="Retour" icon={ChevronLeft} onClick={onBack} />
+        <h2 className="title" style={{ fontSize: 22, flex: 1, textAlign: 'center' }}>{title}</h2>
+        <span style={{ width: 44, flex: 'none' }} />
+      </header>
+    </div>
   )
 }
 
@@ -62,14 +82,8 @@ export function Pos({ children, size = 15 }: { children: ReactNode; size?: numbe
   return <span style={{ fontSize: size, color: 'var(--muted)', fontStyle: 'italic' }}>{children}</span>
 }
 
-export function SpeakBtn({ text }: { text: string }) {
-  const speak = () => {
-    try {
-      const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.rate = .9
-      speechSynthesis.cancel(); speechSynthesis.speak(u)
-    } catch { /* no speech on this device */ }
-  }
-  return <RoundBtn label="Écouter" icon={Volume2} variant="soft" onClick={speak} />
+export function SpeakBtn({ text, audio }: { text: string; audio?: string }) {
+  return <RoundBtn label="Écouter" icon={Volume2} variant="soft" onClick={() => say(text, audio)} />
 }
 
 export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {

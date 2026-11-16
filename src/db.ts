@@ -80,14 +80,15 @@ export interface Settings {
   minutes: 5 | 10 | 20 | 30          // also the number of new words a day
   reminder: { on: boolean; time: string }
   translations: 'both' | 'pt' | 'en'
-  reviewMode: 'flip' | 'write' | 'mix' // mix: write the words he knows, flip the new ones
+  reviewMode: 'flip' | 'write' | 'mix' // turn the card over, type the answer, or mix: flip new words, write the ones he already knows
+  direction: 'from-fr' | 'to-fr' | 'mix' // French -> translation, translation -> French, or mix: new words in French first, then either way at random
   tolerateTypos: boolean
   rhythm: 'normal' | 'intensive'
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false, level: 'A2', themes: [], minutes: 10, reminder: { on: true, time: '20:00' },
-  translations: 'both', reviewMode: 'flip', tolerateTypos: true, rhythm: 'normal',
+  translations: 'both', reviewMode: 'flip', direction: 'from-fr', tolerateTypos: true, rhythm: 'normal',
 }
 
 class GastonDB extends Dexie {
@@ -110,8 +111,13 @@ export const db = new GastonDB()
 
 export async function getSettings(): Promise<Settings> {
   const row = await db.kv.get('settings')
-  return { ...DEFAULT_SETTINGS, ...(row?.value as Partial<Settings> | undefined) }
+  const s = { ...DEFAULT_SETTINGS, ...(row?.value as Partial<Settings> | undefined) }
+  return s
 }
+
+// "PT + EN", "Portugais" or "Anglais", following the Traductions setting
+export const translationLabel = (t: Settings['translations'], short = false) =>
+  t === 'pt' ? (short ? 'PT' : 'Portugais') : t === 'en' ? (short ? 'EN' : 'Anglais') : 'PT + EN'
 
 export function useSettings(): Settings | undefined {
   return useLiveQuery(getSettings, [])

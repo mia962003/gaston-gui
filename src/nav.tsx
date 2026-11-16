@@ -18,6 +18,8 @@ interface Nav {
   closeSheet: () => void
   toast: (text: string) => void
   tabsHidden: boolean
+  guide: boolean
+  setGuide: (on: boolean) => void
   hideTabs: (hidden: boolean) => void
 }
 
@@ -32,6 +34,7 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
   // each toast is its own card: a new one drops in while the previous one slides away
   const [toasts, setToasts] = useState<{ id: number; text: string; out?: boolean; late?: boolean }[]>([])
   const [tabsHidden, hideTabs] = useState(false)
+  const [guide, setGuide] = useState(false)
   const seq = useRef(0)
   const toastTimer = useRef<number | undefined>(undefined)
 
@@ -59,13 +62,15 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
     }, 2600)
   }, [])
 
-  const nav: Nav = { tab, setTab, stack, push, pop, replace, openSheet, closeSheet, toast, tabsHidden, hideTabs }
+  const nav: Nav = { tab, setTab, stack, push, pop, replace, openSheet, closeSheet, toast, tabsHidden, hideTabs, guide, setGuide }
   return (
     <Ctx.Provider value={nav}>
       {children(
         <>
           {stack.map(r => (
-            <div key={r.key} className={`layer ${r.leaving ? 'push-out' : 'push-in'}`} style={{ zIndex: 35 }}>{renderRoute(r)}</div>
+            <div key={r.key} className={`layer ${r.leaving ? 'push-out' : 'push-in'}`} style={{ zIndex: 35, animation: r.leaving ? 'push-out .28s ease-in both' : undefined }}
+              // once the page has slid in, drop the animation: a finished slide would otherwise keep bars like "Déplacer" from staying at the bottom
+              onAnimationEnd={e => { if (e.target === e.currentTarget && !r.leaving) e.currentTarget.style.animation = 'none' }}>{renderRoute(r)}</div>
           ))}
           {sheet && (
             <>

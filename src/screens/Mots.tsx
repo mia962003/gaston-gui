@@ -147,7 +147,7 @@ export function Mots() {
   if (list.length === 0) {
     const state = nq
       ? <Empty icon="search" title="Aucun mot ne correspond" text={`«\u00a0${q.trim()}\u00a0» n’est pas encore dans tes mots.`}
-          cta={<Btn kind="secondary" icon={Plus} onClick={() => nav.openSheet(<WordForm initial={{ fr: q.trim() }} />)}>Ajouter «&nbsp;{q.trim()}&nbsp;» à la main</Btn>} />
+          cta={<Btn kind="secondary" icon={Search} onClick={() => nav.push('NouveauMot', { q: q.trim() })}>Chercher dans le dictionnaire</Btn>} />
       : <Empty icon="search" title="Aucun mot ne correspond" text="Aucun de tes mots n’est dans ces packs."
           cta={<Btn kind="secondary" onClick={() => apply('recent', [])}>Réinitialiser les filtres</Btn>} />
     return centered(<>{header}<SearchBar q={q} setQ={setQ} />{toolbar}</>, state)

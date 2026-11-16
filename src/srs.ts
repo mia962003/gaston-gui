@@ -80,3 +80,17 @@ export function check(typed: string, w: Word, tolerateTypos: boolean): { verdict
   if (tolerateTypos && best.d <= allowed) return { verdict: 'near', closest: best.a }
   return { verdict: 'bad', closest: best.a }
 }
+
+// Reverse cards: the answer is the French word. "boulangerie" is accepted for "la boulangerie", "réveiller" for "se réveiller".
+export function checkFrench(typed: string, w: Word, tolerateTypos: boolean): { verdict: Verdict; closest: string } {
+  const f = (x: string) => x.normalize('NFC').toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ').trim()
+  const full = f(w.fr)
+  const bare = full.replace(/^(le |la |les |l'|un |une |des |se |s')/, '')
+  const t = f(typed).replace(/^(le |la |les |l'|un |une |des |se |s')/, '')
+  if (!t) return { verdict: 'bad', closest: '' }
+  const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  if (t === bare) return { verdict: 'ok', closest: fold(full) }
+  const d = lev(fold(t), fold(bare)) + (fold(t) === fold(bare) ? 1 : 0) // a missing accent counts as a small mistake
+  if (tolerateTypos && d <= (bare.length <= 4 ? 1 : 2)) return { verdict: 'near', closest: fold(full) }
+  return { verdict: 'bad', closest: fold(full) }
+}

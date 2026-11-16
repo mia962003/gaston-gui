@@ -1,7 +1,7 @@
 """Turns /tmp/fr.jsonl (French Wiktionary, French words) into Gaston's dictionary.
 
 Output, in public/dict/<2 letters>.json, maps a lowercase word to entries:
-  word:  {"w": "chat", "p": "n.m.", "m": [{"l": "Animal", "pt": ["gato"], "en": ["cat"], "x": "Le chat dort."}], "a": "https://...mp3", "i": "ʃa"}
+  word:  {"w": "chat", "p": "n.m.", "m": [{"l": "Animal", "pt": ["gato"], "en": ["cat"], "x": "Le chat dort."}], "a": "https://...mp3"}
   form:  {"w": "raté", "of": "rater", "t": "participe passé"}
 Only words with a Portuguese or English translation are kept, plus the conjugated/plural forms of those words.
 scripts/dict/report/ gets a few raw samples and counts, to check the data."""
@@ -57,6 +57,11 @@ def tense_of(g):
         if k in g: return v
     return ''
 
+def clean_label(t):
+    t = re.sub(r'\s*\((?:sens général|sens propre|sens figuré)\)\.?', '', t.strip(), flags=re.I).strip()
+    if len(t) > 60: t = t[:57].rsplit(' ', 1)[0] + '…'
+    return t.rstrip('.')
+
 def audio(e):
     for s in e.get('sounds', []):
         u = s.get('mp3_url') or s.get('ogg_url')
@@ -98,25 +103,56 @@ with open(SRC, encoding='utf-8') as f:
                 for tg in s.get('tags', []): tag_count[tg] += 1
             continue
         groups = {}
+        popularity = Counter()  # how many languages translate each meaning: the everyday meaning usually has the most
         for t in trs:
+            label = clean_label(t.get('sense') or '')
+            popularity[label] += 1
             lc = t.get('lang_code')
             if lc not in ('pt', 'en') or not t.get('word'): continue
-            label = (t.get('sense') or '').strip()
             g = groups.setdefault(label, {'l': label, 'pt': [], 'en': []})
-            if t['word'] not in g[lc]: g[lc].append(t['word'])
+            if t['word'] not in g[lc] and len(g[lc]) < 3: g[lc].append(t['word'])
         if not groups: continue
         ex = None
         for s in e.get('senses', []):
             for x in s.get('examples', []) or []:
-                if x.get('text') and len(x['text']) < 160: ex = x['text']; break
+                if x.get('text') and 12 < len(x['text']) <= 110: ex = x['text']; break
             if ex: break
-        meanings = [g for g in groups.values() if g['pt'] or g['en']][:4]
+        meanings = sorted((g for g in groups.values() if g['pt'] or g['en']),
+                          key=lambda g: (-bool(g['pt']), -popularity[g['l']]))[:3]
         if ex and meanings: meanings[0]['x'] = ex
         entry = {'w': w, 'p': pos_label(e), 'm': meanings}
         if (a := audio(e)): entry['a'] = a
-        if (i := ipa(e)): entry['i'] = i
         lemmas[w.lower()].append(entry)
         stats['lemmas'] += 1
+
+# Fill missing Portuguese from Portuguese Wiktionary, when it was downloaded:
+#  - Portuguese words translated into French ("ferreiro" -> forgeron): forgeron gets "ferreiro"
+#  - French words explained in Portuguese, when the explanation is short enough to be a translation
+pt_for = defaultdict(list)
+if os.path.exists('/tmp/pt.jsonl'):
+    with open('/tmp/pt.jsonl', encoding='utf-8') as f:
+        for line in f:
+            try: e = json.loads(line)
+            except ValueError: continue
+            lc, w = e.get('lang_code'), e.get('word', '')
+            if lc == 'pt':
+                for t in e.get('translations', []) or []:
+                    fw = (t.get('word') or '').strip()
+                    if t.get('lang_code') == 'fr' and fw and w not in pt_for[fw.lower()] and len(pt_for[fw.lower()]) < 3:
+                        pt_for[fw.lower()].append(w)
+            elif lc == 'fr':
+                for sense in e.get('senses', [])[:2]:
+                    g = ' '.join(sense.get('glosses', [])).strip().rstrip('.')
+                    if g and len(g) <= 30 and '(' not in g and w not in ('',) and g not in pt_for[w.lower()] and len(pt_for[w.lower()]) < 3:
+                        pt_for[w.lower()].append(g)
+for k, es in lemmas.items():
+    extra = pt_for.get(k)
+    if not extra: continue
+    for e in es:
+        if any(m['pt'] for m in e['m']): continue
+        e['m'][0]['pt'] = extra[:3]
+        e['m'].sort(key=lambda m: not m['pt'])
+        stats['portuguese_filled'] += 1
 
 kept = set(lemmas)
 out = defaultdict(dict)
@@ -126,6 +162,19 @@ for fm in forms:
     if fm['of'].lower() in kept:
         out[shard(fm['w'])].setdefault(fm['w'].lower(), []).append(fm)
         stats['forms'] += 1
+
+# reverse index: a Portuguese or English word -> the French words it translates ("gato" -> chat)
+rev = defaultdict(lambda: defaultdict(list))
+for k, es in lemmas.items():
+    for e in es:
+        for m in e['m']:
+            for t in m['pt'] + m['en']:
+                t2 = re.sub(r'^(to|the|a|an|o|a|os|as|um|uma) ', '', fold(t)).strip()
+                if 1 < len(t2) < 30 and k not in rev[shard(t2)][t2]:
+                    rev[shard(t2)][t2].append(k)
+os.makedirs(f'{OUT}/r', exist_ok=True)
+for name, data in rev.items():
+    open(f'{OUT}/r/{name}.json', 'w', encoding='utf-8').write(json.dumps({t: ks[:6] for t, ks in data.items()}, ensure_ascii=False, separators=(',', ':')))
 
 total = 0
 for name, data in out.items():

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowUp, CircleAlert, CircleCheck, CircleX, Keyboard, RotateCcw, Shuffle, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUp, CircleAlert, CircleCheck, CircleX, Keyboard, RotateCcw, Shuffle, SlidersHorizontal, X } from 'lucide-react'
 import type { Grade } from 'ts-fsrs'
-import { db, saveSettings, useSettings, type Settings, type Word } from '../db'
+import { db, saveSettings, translationLabel, useSettings, type Settings, type Word } from '../db'
 import { dayKey } from '../dates'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Pos, RadioDot, RoundBtn, SpeakBtn, Switch, Translations } from '../ui/kit'
 import { Tag } from '../ui/Tag'
-import { RATINGS, check, interval, preview, type Verdict } from '../srs'
+import { RATINGS, check, checkFrench, interval, preview, type Verdict } from '../srs'
 import { todayQueue } from '../queue'
 
 const P = 'perspective(1400px)'
@@ -98,30 +98,35 @@ function highlight(text: string, closest: string, typed: string): ReactNode {
 function ModeSheet({ onApply }: { onApply: () => void }) {
   const s = useSettings()
   const [mode, setMode] = useState<Settings['reviewMode'] | null>(null)
+  const [dir, setDir] = useState<Settings['direction'] | null>(null)
   const [tol, setTol] = useState<boolean | null>(null)
   if (!s) return null
-  const m = mode ?? s.reviewMode, t = tol ?? s.tolerateTypos
-  const opt = (v: Settings['reviewMode'], Icon: typeof Keyboard, title: string, sub: string) => {
-    const on = m === v
-    return (
-      <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setMode(v)}
-        style={{ width: '100%', marginTop: 12, borderRadius: 18, padding: 16, display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left', transition: 'background .2s, box-shadow .2s',
-          background: on ? 'var(--t50)' : '#fff', boxShadow: on ? 'inset 0 0 0 2px var(--blue)' : 'inset 0 0 0 1px var(--line)' }}>
-        <span style={{ width: 44, height: 44, borderRadius: 12, background: on ? 'var(--t100)' : 'var(--t50)', color: 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none' }}><Icon size={22} /></span>
-        <span style={{ flex: 1 }}><b style={{ display: 'block', fontWeight: 600 }}>{title}</b><span style={{ fontSize: 14, color: 'var(--muted)' }}>{sub}</span></span>
-        <RadioDot on={on} />
-      </button>
-    )
-  }
+  const m = mode ?? s.reviewMode, d = dir ?? s.direction, t = tol ?? s.tolerateTypos
+  const lang = translationLabel(s.translations)
+  const opt = <V extends string>(on: boolean, set: () => void, Icon: typeof Keyboard, title: string, key: V) => (
+    <button key={key} type="button" role="radio" aria-checked={on} onClick={set}
+      style={{ width: '100%', marginTop: 8, borderRadius: 16, padding: '10px 14px 10px 10px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', transition: 'background .2s, box-shadow .2s',
+        background: on ? 'var(--t50)' : '#fff', boxShadow: on ? 'inset 0 0 0 2px var(--blue)' : 'inset 0 0 0 1px var(--line)' }}>
+      <span style={{ width: 36, height: 36, borderRadius: 10, background: on ? 'var(--t100)' : 'var(--t50)', color: 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none' }}><Icon size={20} /></span>
+      <b style={{ flex: 1, fontWeight: 600 }}>{title}</b>
+      <RadioDot on={on} />
+    </button>
+  )
   return (
-    <SheetFrame title="Comment tu révises ?" footer={<Btn onClick={async () => { await saveSettings({ reviewMode: m, tolerateTypos: t }); onApply() }}>Appliquer</Btn>}>
-      <p className="muted" style={{ fontSize: 15, margin: '-12px 0 8px' }}>Choisis les modalités de cette session.</p>
+    <SheetFrame title="Comment tu révises ?" footer={<Btn onClick={async () => { await saveSettings({ reviewMode: m, direction: d, tolerateTypos: t }); onApply() }}>Appliquer</Btn>}>
+      <h3 style={{ fontSize: 17, fontWeight: 700, marginTop: -8 }}>Sens</h3>
       <div role="radiogroup">
-        {opt('flip', RotateCcw, 'Retourner la carte', 'Tu te testes dans ta tête, puis tu notes.')}
-        {opt('write', Keyboard, 'Écrire la réponse', 'En portugais ou en anglais, au choix.')}
-        {opt('mix', Shuffle, 'Mélanger', 'Écrire les mots connus, retourner les nouveaux.')}
+        {opt(d === 'from-fr', () => setDir('from-fr'), ArrowRight, `Français → ${lang}`, 'from')}
+        {opt(d === 'to-fr', () => setDir('to-fr'), ArrowLeft, `${lang} → Français`, 'to')}
+        {opt(d === 'mix', () => setDir('mix'), Shuffle, 'Mélanger', 'mixdir')}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 24 }}>
+      <h3 style={{ fontSize: 17, fontWeight: 700, marginTop: 20 }}>Mode</h3>
+      <div role="radiogroup">
+        {opt(m === 'flip', () => setMode('flip'), RotateCcw, 'Retourner la carte', 'flip')}
+        {opt(m === 'write', () => setMode('write'), Keyboard, 'Écrire la réponse', 'write')}
+        {opt(m === 'mix', () => setMode('mix'), Shuffle, 'Mélanger', 'mix')}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 20 }}>
         <b style={{ flex: 1, fontWeight: 600 }}>Tolérer les fautes de frappe</b>
         <Switch label="Tolérer les fautes de frappe" on={t} onChange={setTol} />
       </div>
@@ -149,7 +154,11 @@ export function Revision({ packId }: { packId?: string }) {
   const id = queue?.[i]
   const w = useLiveQuery(() => (id ? db.words.get(id) : undefined), [id])
   const pack = useLiveQuery(() => (w?.packId ? db.packs.get(w.packId) : undefined), [w?.packId])
-  const write = !!settings && !!w && (settings.reviewMode === 'write' || (settings.reviewMode === 'mix' && !!w.srs))
+  // Mélanger: new words are turned over, words he has already reviewed are written
+  const write = settings?.reviewMode === 'write' || (settings?.reviewMode === 'mix' && !!w?.srs)
+  // Sens Mélanger: a new word is always shown in French first; a word already reviewed goes either way (50/50)
+  const coin = useMemo(() => Math.random() < .5, [id, i]) // eslint-disable-line react-hooks/exhaustive-deps
+  const reverse = settings?.direction === 'to-fr' || (settings?.direction === 'mix' && !!w?.srs && coin)
   const now = useMemo(() => new Date(), [id, side])
   const next = useMemo(() => (w && settings ? preview(w, settings.rhythm, now) : null), [w, settings, now])
 
@@ -178,7 +187,7 @@ export function Revision({ packId }: { packId?: string }) {
   }
 
   const submit = (answer: string) => {
-    const r = check(answer, w, settings.tolerateTypos)
+    const r = reverse ? checkFrench(answer, w, settings.tolerateTypos) : check(answer, w, settings.tolerateTypos)
     setTyped(answer.trim()); setResult(r)
     setPicked(r.verdict === 'ok' ? 3 : r.verdict === 'near' ? 2 : 1)
     flip()
@@ -234,7 +243,13 @@ export function Revision({ packId }: { packId?: string }) {
     nav.pop()
   }
 
-  const front = (
+  const front = reverse ? (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+      <Tags w={w} packName={pack?.name} />
+      <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start' }}><Translations pt={w.pt} en={w.en} size={write ? 26 : 30} /></div>
+      {w.pos && <div style={{ marginTop: 10 }}><Pos>{w.pos}</Pos></div>}
+    </div>
+  ) : (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
       <Tags w={w} packName={pack?.name} />
       <div className="title" style={{ fontSize: write ? 34 : 36, lineHeight: 1.2 }}>{w.fr}</div>
@@ -242,7 +257,20 @@ export function Revision({ packId }: { packId?: string }) {
       <div style={{ marginTop: write ? 14 : 16 }} onClick={e => e.stopPropagation()}><SpeakBtn text={w.fr} /></div>
     </div>
   )
-  const back = (
+  const back = reverse ? (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+      <Tags w={w} packName={pack?.name} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="title" style={{ fontSize: 34, lineHeight: 1.2, color: result?.verdict === 'ok' ? '#1F9D6B' : undefined }}>
+          {result?.verdict === 'near' ? highlight(w.fr, result.closest, typed) : w.fr}
+        </div>
+        <span onClick={e => e.stopPropagation()}><SpeakBtn text={w.fr} /></span>
+      </div>
+      {w.pos && <div style={{ marginTop: 4 }}><Pos>{w.pos}</Pos></div>}
+      <p style={{ fontSize: 15, color: 'var(--muted)', marginTop: 12 }}>{[w.pt, w.en].filter(Boolean).join(' · ')}</p>
+      {result && <VerdictPill verdict={result.verdict} typed={typed} />}
+    </div>
+  ) : (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
       <Tags w={w} packName={pack?.name} />
       <p style={{ fontSize: 18, color: 'var(--muted)', marginBottom: 16 }}>{w.fr} {w.pos && <Pos>{w.pos}</Pos>}</p>
@@ -283,7 +311,7 @@ export function Revision({ packId }: { packId?: string }) {
         </div>
         <div ref={belowRef} style={{ marginTop: write && side === 'back' ? 0 : 20 }}>
           {side === 'front' && !write && <Btn onClick={flip}>Voir la réponse</Btn>}
-          {side === 'front' && write && <AnswerBox onSubmit={submit} />}
+          {side === 'front' && write && <AnswerBox onSubmit={submit} placeholder={reverse ? 'En français' : settings.translations === 'pt' ? 'En portugais' : settings.translations === 'en' ? 'En anglais' : 'En portugais ou en anglais'} />}
           {side === 'back' && write && <p className="muted" style={{ fontSize: 13, fontWeight: 600, margin: '24px 0 10px' }}>Suggestion : «&nbsp;{suggestion}&nbsp;». Change si besoin.</p>}
           {side === 'back' && ratings}
           {side === 'back' && write && <div style={{ marginTop: 20 }}><Btn kind={picked ? 'primary' : 'disabled'} onClick={() => picked && rate(picked)}>Continuer</Btn></div>}
@@ -298,7 +326,7 @@ function okMark(text: string, closest: string): ReactNode {
   return text.split(/(,\s*)/).map((part, i) => fold(part) === closest ? <span key={i} style={{ color: '#1F9D6B' }}>{part}</span> : part)
 }
 
-function AnswerBox({ onSubmit }: { onSubmit: (v: string) => void }) {
+function AnswerBox({ onSubmit, placeholder }: { onSubmit: (v: string) => void; placeholder: string }) {
   const [v, setV] = useState('')
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => { const t = setTimeout(() => ref.current?.focus(), 350); return () => clearTimeout(t) }, [])
@@ -306,7 +334,7 @@ function AnswerBox({ onSubmit }: { onSubmit: (v: string) => void }) {
     <>
       <form onSubmit={e => { e.preventDefault(); if (v.trim()) onSubmit(v) }}
         style={{ height: 56, borderRadius: 18, background: '#fff', boxShadow: '0 0 0 2px var(--blue)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 8px 0 18px' }}>
-        <input ref={ref} value={v} onChange={e => setV(e.target.value)} placeholder="En portugais ou en anglais" aria-label="Ta réponse"
+        <input ref={ref} value={v} onChange={e => setV(e.target.value)} placeholder={placeholder} aria-label="Ta réponse"
           autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"
           style={{ flex: 1, minWidth: 0, height: '100%', fontSize: 17, outline: 'none' }} />
         <button type="submit" aria-label="Valider" style={{ width: 40, height: 40, borderRadius: 999, background: v.trim() ? 'var(--navy)' : '#DDE2EE', color: '#fff', display: 'grid', placeItems: 'center', transition: 'background .2s' }}><ArrowUp size={20} /></button>
