@@ -110,7 +110,7 @@ with open(SRC, encoding='utf-8') as f:
             lc = t.get('lang_code')
             if lc not in ('pt', 'en') or not t.get('word'): continue
             g = groups.setdefault(label, {'l': label, 'pt': [], 'en': []})
-            if t['word'] not in g[lc] and len(g[lc]) < 4: g[lc].append(t['word'])
+            if t['word'] not in g[lc] and len(g[lc]) < 3: g[lc].append(t['word'])
         if not groups: continue
         ex = None
         for s in e.get('senses', []):

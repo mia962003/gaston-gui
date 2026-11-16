@@ -9,29 +9,52 @@ import { cardWord, firstEn, firstPt, search, type Hit, type Lemma } from '../dic
 import { DefinitionSheet, addFromDict } from '../sheets/Definition'
 import { WordForm } from '../sheets/WordSheets'
 
-type SR = { lang: string; interimResults: boolean; onresult: (e: { results: { 0: { transcript: string } }[] }) => void; onend: () => void; start: () => void }
+type SR = { lang: string; interimResults: boolean; continuous: boolean; onresult: (e: { results: { 0: { transcript: string } }[] }) => void; onend: () => void; onerror: (e: { error: string }) => void; start: () => void; abort: () => void }
 const Recognition = (window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR }).SpeechRecognition
   ?? (window as unknown as { webkitSpeechRecognition?: new () => SR }).webkitSpeechRecognition
 
+let voiceBroken = false // the iPhone refused dictation once: hide the microphone for this session
+
 function Field({ q, setQ }: { q: string; setQ: (v: string) => void }) {
+  const nav = useNav()
   const ref = useRef<HTMLInputElement>(null)
+  const rec = useRef<SR | null>(null)
+  const safety = useRef<number | undefined>(undefined)
   const [listening, setListening] = useState(false)
+  const [, rerender] = useState(0)
   useEffect(() => { const t = setTimeout(() => ref.current?.focus(), 380); return () => clearTimeout(t) }, [])
-  const listen = () => {
+  useEffect(() => () => { rec.current?.abort(); window.clearTimeout(safety.current) }, [])
+  const stop = () => { window.clearTimeout(safety.current); try { rec.current?.abort() } catch { /* already stopped */ } rec.current = null; setListening(false) }
+  // tap to talk, tap again to cancel; it also stops by itself after 8 seconds
+  const toggle = () => {
+    if (listening) { stop(); return }
     if (!Recognition) return
-    const r = new Recognition()
-    r.lang = 'fr-FR'; r.interimResults = false
-    r.onresult = e => setQ(e.results[0][0].transcript)
-    r.onend = () => setListening(false)
-    setListening(true); r.start()
+    try {
+      ref.current?.blur()
+      const r = new Recognition()
+      r.lang = 'fr-FR'; r.interimResults = false; r.continuous = false
+      r.onresult = e => { setQ(e.results[0][0].transcript); stop() }
+      r.onerror = e => {
+        stop()
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { voiceBroken = true; rerender(x => x + 1); nav.toast('La dictée n’est pas disponible ici. Tape le mot à la place.') }
+      }
+      r.onend = () => { window.clearTimeout(safety.current); rec.current = null; setListening(false) }
+      rec.current = r
+      setListening(true)
+      r.start()
+      safety.current = window.setTimeout(stop, 8000)
+    } catch {
+      stop(); voiceBroken = true; rerender(x => x + 1)
+      nav.toast('La dictée n’est pas disponible ici. Tape le mot à la place.')
+    }
   }
   return (
     <div style={{ margin: '4px 2px 0', height: 58, borderRadius: 16, background: '#fff', boxShadow: '0 0 0 2px var(--blue)', display: 'flex', alignItems: 'center', gap: 12, padding: '0 8px 0 16px' }}>
       <Search size={20} color="var(--navy)" />
       <input ref={ref} type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher un nouveau mot" aria-label="Chercher un nouveau mot"
         autoCapitalize="none" autoComplete="off" spellCheck={false} enterKeyHint="search" style={{ flex: 1, minWidth: 0, height: '100%', fontSize: 17, outline: 'none' }} />
-      {Recognition && (
-        <button type="button" aria-label="Dire un mot" onClick={listen}
+      {Recognition && !voiceBroken && (
+        <button type="button" aria-label={listening ? 'Arrêter la dictée' : 'Dire un mot'} aria-pressed={listening} onClick={toggle} className={listening ? 'pulse' : undefined}
           style={{ width: 42, height: 42, borderRadius: 999, background: listening ? 'var(--navy)' : 'var(--t50)', color: listening ? '#fff' : 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none', transition: 'background .2s' }}>
           <Mic size={20} />
         </button>

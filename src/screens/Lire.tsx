@@ -79,6 +79,7 @@ function QuoteBox({ q }: { q: NonNullable<Post['quote']> }) {
 export function PostCard({ p, onOpen, mt = 16, showMenu = true }: { p: Post; onOpen?: () => void; mt?: number; showMenu?: boolean }) {
   const nav = useNav()
   return (
+    <div role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined} onClick={onOpen} style={{ cursor: onOpen ? 'pointer' : undefined }}>
     <Card style={{ marginTop: mt }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
         <Avatar name={p.name} src={p.avatar} did={p.did} />
@@ -86,7 +87,7 @@ export function PostCard({ p, onOpen, mt = 16, showMenu = true }: { p: Post; onO
           <b style={{ display: 'block', fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</b>
           <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{p.handle} · {ago(p.createdAt)}</span>
         </div>
-        {showMenu && <button type="button" aria-label="Options du compte" onClick={() => nav.openSheet(<RemoveAccount did={p.did} name={p.name} avatar={p.avatar} />)}
+        {showMenu && <button type="button" aria-label="Options du compte" onClick={e => { e.stopPropagation(); nav.openSheet(<RemoveAccount did={p.did} name={p.name} avatar={p.avatar} />) }}
           style={{ width: 36, height: 36, margin: '-6px -8px 0 0', borderRadius: 999, display: 'grid', placeItems: 'center', flex: 'none', color: 'var(--muted)' }}><Ellipsis size={20} /></button>}
       </div>
       {p.text && <PressText text={p.text} />}
@@ -97,14 +98,15 @@ export function PostCard({ p, onOpen, mt = 16, showMenu = true }: { p: Post; onO
       )}
       {p.quote && <QuoteBox q={p.quote} />}
       {p.link && (
-        <a href={p.link.uri} target="_blank" rel="noreferrer" style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--navy)', fontWeight: 600, textDecoration: 'none' }}>
+        <a href={p.link.uri} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--navy)', fontWeight: 600, textDecoration: 'none' }}>
           <ExternalLink size={16} style={{ flex: 'none' }} /><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.link.title}</span>
         </a>
       )}
       {p.replies > 0 && onOpen && (
-        <button type="button" onClick={onOpen} style={{ marginTop: 12, fontSize: 13, fontWeight: 500, color: 'var(--muted)' }}>{p.replies} réponse{p.replies > 1 ? 's' : ''}</button>
+        <p style={{ marginTop: 12, fontSize: 13, fontWeight: 500, color: 'var(--muted)' }}>{p.replies} réponse{p.replies > 1 ? 's' : ''}</p>
       )}
     </Card>
+    </div>
   )
 }
 

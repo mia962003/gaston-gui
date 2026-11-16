@@ -14,9 +14,14 @@ const shardOf = (key: string) => {
 }
 
 const cache = new Map<string, Promise<Record<string, any>>>() // eslint-disable-line @typescript-eslint/no-explicit-any
+// at most 3 translations per language for each meaning
+const trim = (data: Record<string, Entry[]>) => {
+  for (const es of Object.values(data)) for (const e of es) if (!isForm(e)) for (const m of e.m) { m.pt = m.pt.slice(0, 3); m.en = m.en.slice(0, 3) }
+  return data
+}
 function load(shard: string): Promise<Record<string, Entry[]>> {
   if (!cache.has(shard)) {
-    cache.set(shard, fetch(`/dict/${shard}.json`).then(r => (r.ok ? r.json() : {})).catch(() => {
+    cache.set(shard, fetch(`/dict/${shard}.json`).then(r => (r.ok ? r.json() : {})).then(trim).catch(() => {
       cache.delete(shard) // offline and never downloaded: try again next time
       return {}
     }))

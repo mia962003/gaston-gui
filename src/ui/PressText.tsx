@@ -10,6 +10,7 @@ export function PressText({ text, style }: { text: string; style?: CSSProperties
   const nav = useNav()
   const timer = useRef<number | undefined>(undefined)
   const start = useRef<{ x: number; y: number } | null>(null)
+  const fired = useRef(false)
   const parts = text.split(TOKEN)
 
   const down = (e: React.PointerEvent<HTMLSpanElement>, word: string) => {
@@ -17,7 +18,9 @@ export function PressText({ text, style }: { text: string; style?: CSSProperties
     start.current = { x: e.clientX, y: e.clientY }
     el.style.transition = 'background .35s'
     el.style.background = 'var(--t200)'
+    fired.current = false
     timer.current = window.setTimeout(() => {
+      fired.current = true
       el.style.background = 'var(--blue)'; el.style.color = '#fff'
       navigator.vibrate?.(10)
       nav.openSheet(<LookupSheet word={word} />)
@@ -33,7 +36,8 @@ export function PressText({ text, style }: { text: string; style?: CSSProperties
   }
 
   return (
-    <p style={{ fontSize: 17, lineHeight: 1.65, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', ...style }}
+    // a long press opened a word: don't let the tap also open the post around it
+    <p onClickCapture={e => { if (fired.current) { e.stopPropagation(); fired.current = false } }} style={{ fontSize: 17, lineHeight: 1.65, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', ...style }}
       onContextMenu={e => e.preventDefault()}>
       {parts.map((p, i) => (i % 2 === 1
         ? <span key={i} onPointerDown={e => down(e, p)} onPointerUp={cancel} onPointerLeave={cancel} onPointerCancel={cancel} onPointerMove={move}

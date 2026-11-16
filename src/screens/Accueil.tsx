@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowRight, Check, Plus, Search } from 'lucide-react'
+import { ArrowRight, Check, Plus, Search, Trash2 } from 'lucide-react'
 import panda from '../assets/panda.svg'
 import { Btn, Card, Pos, SpeakBtn, StreakCard, TabHeader, Translations } from '../ui/kit'
 import { db, defaultPackFor } from '../db'
 import { dayKey, dayMonth, greeting, streak, weekDone, weekIndex } from '../dates'
-import { useNav } from '../nav'
+import { SheetFrame, useNav } from '../nav'
 import { wordOfTheDay } from '../data/packs'
 import { PandaCard } from '../ui/PandaCard'
 import { useQueue } from '../queue'
@@ -18,6 +18,23 @@ function Ring({ pct }: { pct: number }) {
       background: `conic-gradient(var(--navy) ${pct * 3.6}deg, rgba(25,51,158,.14) 0)` }}>
       <span style={{ width: 42, height: 42, borderRadius: '50%', background: 'var(--t50)', display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 700, color: 'var(--navy)' }}>{pct}%</span>
     </span>
+  )
+}
+
+// The mot du jour was already in his cards with progress (or came from a pack): ask before removing it
+function RemoveMot({ id, fr }: { id: number; fr: string }) {
+  const nav = useNav()
+  return (
+    <SheetFrame footer={<>
+      <Btn kind="danger" onClick={async () => { await db.words.delete(id); nav.closeSheet(); nav.toast('Ce mot a été retiré de tes cartes.') }}>Retirer de mes cartes</Btn>
+      <Btn kind="secondary" style={{ marginTop: 12 }} onClick={nav.closeSheet}>Annuler</Btn>
+    </>}>
+      <div style={{ textAlign: 'center' }}>
+        <span style={{ width: 64, height: 64, borderRadius: 999, background: 'var(--red-bg)', color: 'var(--red)', display: 'inline-grid', placeItems: 'center' }}><Trash2 size={28} /></span>
+        <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginTop: 16 }}>Retirer <span style={{ whiteSpace: 'nowrap' }}>«&nbsp;{fr}&nbsp;»&nbsp;?</span></h2>
+        <p className="ink2" style={{ marginTop: 8 }}>Ce mot est déjà dans tes révisions. Ses progrès seront perdus.</p>
+      </div>
+    </SheetFrame>
   )
 }
 
@@ -43,14 +60,16 @@ export function Accueil() {
   const saved = savedWord ? 1 : 0
 
   const today = days.find(d => d.date === dayKey())
-  // tapping again undoes it, as long as he hasn't started learning the word
-  const canUndo = !!savedWord && savedWord.source === 'jour' && !savedWord.srs
+  // tapping again undoes it; if he already had the word with progress (or from a pack), ask first
   const toggleMot = async () => {
+    if (savedWord && (savedWord.source !== 'jour' || savedWord.srs)) {
+      nav.openSheet(<RemoveMot id={savedWord.id!} fr={savedWord.fr} />)
+      return
+    }
     // hold the card in place while the data updates (a few renders), then let go
     anchorTop.current = anchor.current?.getBoundingClientRect().top ?? null
     window.setTimeout(() => { anchorTop.current = null }, 1000)
     if (savedWord) {
-      if (!canUndo) return
       await db.words.delete(savedWord.id!)
       nav.toast('Ce mot a été retiré de tes cartes.')
       return
@@ -103,7 +122,7 @@ export function Accueil() {
         <div style={{ margin: '16px 0' }}><Translations pt={motDuJour.pt} en={motDuJour.en} size={16} /></div>
         <button type="button" className="btn" onClick={toggleMot} aria-pressed={saved > 0}
           style={{ background: saved ? 'var(--t50)' : 'var(--navy)', color: saved ? 'var(--navy)' : '#fff', boxShadow: saved ? 'inset 0 0 0 1.5px var(--blue)' : 'none',
-            transition: 'background .3s, color .3s, box-shadow .3s, transform .15s', cursor: saved && !canUndo ? 'default' : undefined }}>
+            transition: 'background .3s, color .3s, box-shadow .3s, transform .15s'}}>
           {saved
             ? <><span key="ok" className={justAdded ? 'pop' : undefined} style={{ display: 'grid' }}><Check size={20} strokeWidth={2.5} /></span>Ajouté à mes cartes</>
             : <><Plus size={20} />Ajouter à mes cartes</>}
