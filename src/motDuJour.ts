@@ -12,7 +12,7 @@ const WORDS = list as MotDuJour[]
 const IN_PACKS = new Set(PACKS.flatMap(p => p.words.map(w => wordKey(w.fr))))
 
 // bump when the list changes, so today's word is picked again from the new list
-const LIST = 2
+const LIST = 3
 type Saved = { date: string; word: MotDuJour; shown: string[]; list?: number }
 let memo: Saved | null = null
 
