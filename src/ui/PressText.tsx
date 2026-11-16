@@ -6,7 +6,7 @@ import { LookupSheet } from '../sheets/Definition'
 // Apostrophes split words ("J'ai" -> "J'" + "ai") so the dictionary finds them.
 const TOKEN = /([\p{L}\p{M}-]+)/u
 
-export function PressText({ text, style }: { text: string; style?: CSSProperties }) {
+export function PressText({ text, style, className, heading }: { text: string; style?: CSSProperties; className?: string; heading?: boolean }) {
   const nav = useNav()
   const timer = useRef<number | undefined>(undefined)
   const start = useRef<{ x: number; y: number } | null>(null)
@@ -37,7 +37,7 @@ export function PressText({ text, style }: { text: string; style?: CSSProperties
 
   return (
     // a long press opened a word: don't let the tap also open the post around it
-    <p onClickCapture={e => { if (fired.current) { e.stopPropagation(); fired.current = false } }} style={{ fontSize: 17, lineHeight: 1.65, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', ...style }}
+    <p className={className} role={heading ? 'heading' : undefined} aria-level={heading ? 1 : undefined} onClickCapture={e => { if (fired.current) { e.stopPropagation(); fired.current = false } }} style={{ fontSize: 17, lineHeight: 1.65, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', ...style }}
       onContextMenu={e => e.preventDefault()}>
       {parts.map((p, i) => (i % 2 === 1
         ? <span key={i} onPointerDown={e => down(e, p, /^[\s’']*$/.test(parts[i - 1] ?? '') ? parts[i - 2] : undefined)} onPointerUp={cancel} onPointerLeave={cancel} onPointerCancel={cancel} onPointerMove={move}

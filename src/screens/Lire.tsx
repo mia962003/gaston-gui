@@ -457,7 +457,7 @@ export function ArticlePage({ a }: { a: Article }) {
     <main className="page">
       <SubHeader title={s.name} onBack={nav.pop} />
       {a.themes[0] && <div style={{ display: 'flex', gap: 6, margin: '8px 0 20px' }}><Tag>{a.themes[0]}</Tag></div>}
-      <h1 className="h1" style={{ fontSize: 26 }}>{a.title}</h1>
+      <PressText text={a.title} heading className="h1" style={{ fontSize: 26, lineHeight: 1.25, whiteSpace: 'normal' }} />
       <p className="muted" style={{ fontSize: 15, marginTop: 12, paddingBottom: 20, borderBottom: '1px solid var(--line)' }}>{ago(a.date) === 'hier' ? 'Hier' : `Il y a ${ago(a.date)}`} · {Math.max(1, Math.round(words / 180))} min de lecture</p>
       {image && <img src={image} alt="" style={{ width: '100%', borderRadius: 18, marginTop: 24, aspectRatio: '16/10', objectFit: 'cover', background: 'var(--grey)' }} />}
       {full === null && [100, 92, 96, 60].map((w, i) => <div key={i} className="pulse" style={{ height: 14, width: `${w}%`, background: '#E3E8F4', borderRadius: 8, marginTop: i ? 12 : 28 }} />)}
