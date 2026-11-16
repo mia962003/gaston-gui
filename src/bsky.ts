@@ -66,14 +66,14 @@ function toPost(p: any): Post {
   }
 }
 // The post's language tag is often just the app's language, so the words are checked too:
-// a post with clearly more English little words than French ones is left out.
+// a post is left out only when it has English in it and hardly any French (mixed posts stay).
 const EN = new Set('the and is are was to of you your it its that this with for in my me be have has just not but what so they we he she do don\'t i\'m it\'s'.split(' '))
 const FR = new Set('le la les et est un une des que qui je tu il elle on nous vous ils pas pour dans ce ça c\'est mais du de en au aux mon ma mes avec sur très fait trop'.split(' '))
 function looksEnglish(text: string) {
   const words = text.toLowerCase().replace(/https?:\/\/\S+/g, '').replace(/[’]/g, "'").split(/[^\p{L}']+/u).filter(Boolean)
   let en = 0, fr = 0
   for (const w of words) { if (EN.has(w)) en++; if (FR.has(w)) fr++ }
-  return en >= 2 && en > fr * 2
+  return en >= 2 && fr < 2
 }
 const french = (p: any) => (!p.record?.langs || p.record.langs.some((l: string) => l.startsWith('fr'))) && !looksEnglish(p.record?.text ?? '')
 
