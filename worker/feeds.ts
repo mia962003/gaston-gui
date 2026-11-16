@@ -17,14 +17,11 @@ export const SOURCE_DEFS: SourceDef[] = [
   { id: 'korben', name: 'Korben', sub: 'Tech et logiciels, ton familier', letter: 'K', color: '#5B4BB7', level: 'B1', feed: 'https://korben.info/feed', topic: 'Tech', on: true, host: 'korben.info' },
   { id: 'reporterre', name: 'Reporterre', sub: 'Écologie et nature', letter: 'R', color: '#4C8A2B', level: 'B1', feed: 'https://reporterre.net/spip.php?page=backend', topic: 'Planète', on: true, host: 'reporterre.net' },
   { id: 'notreplanete', name: 'notre-planete.info', sub: 'Nature, animaux, environnement', letter: 'N', color: '#2F855A', level: 'B1', feed: 'https://www.notre-planete.info/news/news.xml', topic: 'Planète', on: true, host: 'notre-planete.info' },
-  { id: 'lequipe', name: 'L’Équipe', sub: 'Tous les sports', letter: 'É', color: '#C53030', level: 'B1', feed: 'https://www.lequipe.fr/rss/actu_rss.xml', topic: 'Sport', on: true, host: 'lequipe.fr' },
   { id: 'lemonde', name: 'Le Monde', sub: 'Actualité, beaucoup d’articles réservés aux abonnés', letter: 'M', color: '#4A5375', level: 'B2', feed: 'https://www.lemonde.fr/rss/une.xml', on: false, host: 'lemonde.fr' },
 ]
 
 // topic -> section of franceinfo (francetvinfo.fr/<section>.rss) and of Le Monde (lemonde.fr/<section>/rss_full.xml)
 export const TOPICS: Record<string, { franceinfo?: string; lemonde?: string }> = {
-  Sport: { franceinfo: 'sports', lemonde: 'sport' },
-  Foot: { franceinfo: 'sports/foot', lemonde: 'football' },
   Culture: { franceinfo: 'culture', lemonde: 'culture' },
   Cinéma: { franceinfo: 'culture/cinema', lemonde: 'cinema' },
   Musique: { franceinfo: 'culture/musique', lemonde: 'musiques' },

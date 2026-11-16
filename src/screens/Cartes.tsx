@@ -37,7 +37,7 @@ function Stack({ total, reviews, news }: { total: number; reviews: number; news:
     </span>
   )
   return (
-    <div style={{ position: 'relative', height: 214, width: 214, margin: '28px auto 32px' }}>
+    <div data-guide="stack" style={{ position: 'relative', height: 214, width: 214, margin: '28px auto 32px' }}>
       <div style={{ ...card, background: '#F6F8FF', transform: 'rotate(-7deg) translate(-8px,6px)' }} />
       <div style={{ ...card, background: '#FBFCFF', transform: 'rotate(5deg) translate(8px,4px)' }} />
       <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, textAlign: 'center' }}>
@@ -172,6 +172,7 @@ export function Cartes() {
     <main className="page">
       <TabHeader title="Cartes" sub={motsLabel(total)} />
       {hero}
+      <div data-guide="packs">
       <SecHead title="Mes packs" />
       <Card style={{ padding: '8px 16px 12px' }}>
         {packs.map((p, i) => (
@@ -186,6 +187,7 @@ export function Cartes() {
           <span style={{ width: 40, height: 40, borderRadius: 12, border: '1.5px dashed var(--t200)', display: 'grid', placeItems: 'center' }}><Plus size={20} /></span>Créer un pack
         </button>
       </Card>
+      </div>
       <SecHead title="Packs de Gaston" link="Tout voir" onLink={() => nav.push('TousLesPacks')} />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         {grid.map(p => <GastonGridCard key={p.id} id={p.id} added={added.includes(p.id)} onOpen={() => nav.openSheet(<GastonPackSheet id={p.id} />)} />)}

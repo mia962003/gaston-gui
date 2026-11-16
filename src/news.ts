@@ -11,7 +11,7 @@ export const ALL_THEMES = Object.keys(TOPICS)
 // onboarding themes that have a matching section
 const ALIASES: Record<string, string> = { Littérature: 'Livres', Écologie: 'Planète', Nature: 'Planète', Actualité: 'Monde' }
 // with no topic chosen: the front pages, plus a mix so it isn't all politics
-const MIX = ['Sport', 'Culture', 'Cinéma', 'Musique', 'Tech', 'Science', 'Santé', 'Planète']
+const MIX = ['Culture', 'Cinéma', 'Musique', 'Tech', 'Science', 'Santé', 'Planète']
 const PER_FEED = 12
 
 export interface Article { id: string; source: string; title: string; summary: string; link: string; date: string; image?: string; themes: string[]; body?: { text: string; h: boolean }[] }
@@ -67,7 +67,7 @@ export const saveNewsPrefs = (p: NewsPrefs) => db.kv.put({ key: 'news', value: {
 // What to fetch: the chosen topics, or else the front pages plus his favourite topics (or a varied mix)
 export async function topicsToFetch(prefs: NewsPrefs) {
   if (prefs.themes.length) return prefs.themes
-  const likes = (await getSettings()).themes.map(t => ALIASES[t] ?? t).filter(t => ALL_THEMES.includes(t) && t !== 'Politique' && t !== 'Monde')
+  const likes = (await getSettings()).themes.map(t => ALIASES[t] ?? t).filter(t => ALL_THEMES.includes(t) && t !== 'Politique' && t !== 'Monde' && t !== 'Sport' && t !== 'Foot')
   return [...new Set(likes.length >= 3 ? likes : [...likes, ...MIX])]
 }
 

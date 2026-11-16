@@ -16,7 +16,7 @@ function Ring({ pct }: { pct: number }) {
   return (
     <span style={{ width: 54, height: 54, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center',
       background: `conic-gradient(var(--navy) ${pct * 3.6}deg, rgba(25,51,158,.14) 0)` }}>
-      <span style={{ width: 42, height: 42, borderRadius: '50%', background: 'var(--t50)', display: 'grid', placeItems: 'center', fontSize: 11, lineHeight: 1, textBox: 'trim-both cap alphabetic', fontWeight: 700, color: 'var(--navy)', fontVariantNumeric: 'tabular-nums' }}>{pct}%</span>
+      <span style={{ width: 42, height: 42, borderRadius: '50%', background: 'var(--t50)', display: 'grid', placeItems: 'center', fontSize: pct < 100 ? 14 : 11, lineHeight: 1, textBox: 'trim-both cap alphabetic', fontWeight: 700, color: 'var(--navy)', fontVariantNumeric: 'tabular-nums' }}>{pct}%</span>
     </span>
   )
 }

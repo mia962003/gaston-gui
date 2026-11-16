@@ -14,7 +14,7 @@ export interface Word {
   en: string
   example?: string
   packId?: string | null
-  source: 'hand' | 'pack' | 'lire' | 'jour'
+  source: 'hand' | 'pack' | 'lire' | 'jour' | 'demo'  // demo: example words shown during the guide
   createdAt: number
   due: number           // when the card is next due (ms); new cards get 0 so they're due right away
   srs?: unknown         // scheduler state, filled in by the review screens
@@ -66,6 +66,7 @@ export interface Day {
   reviewed: number
   done: boolean         // finished the day's review
   newSeen?: number      // new words introduced that day
+  demo?: boolean        // example day shown during the guide
 }
 
 // Gaston packs (themes and the big lists) he has already added
