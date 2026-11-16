@@ -13,7 +13,7 @@ export function PressText({ text, style }: { text: string; style?: CSSProperties
   const fired = useRef(false)
   const parts = text.split(TOKEN)
 
-  const down = (e: React.PointerEvent<HTMLSpanElement>, word: string) => {
+  const down = (e: React.PointerEvent<HTMLSpanElement>, word: string, prev?: string) => {
     const el = e.currentTarget
     start.current = { x: e.clientX, y: e.clientY }
     el.style.transition = 'background .35s'
@@ -23,7 +23,7 @@ export function PressText({ text, style }: { text: string; style?: CSSProperties
       fired.current = true
       el.style.background = 'var(--blue)'; el.style.color = '#fff'
       navigator.vibrate?.(10)
-      nav.openSheet(<LookupSheet word={word} />)
+      nav.openSheet(<LookupSheet word={word} prev={prev} />)
       window.setTimeout(() => { el.style.background = ''; el.style.color = '' }, 600)
     }, 380)
   }
@@ -40,7 +40,7 @@ export function PressText({ text, style }: { text: string; style?: CSSProperties
     <p onClickCapture={e => { if (fired.current) { e.stopPropagation(); fired.current = false } }} style={{ fontSize: 17, lineHeight: 1.65, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', ...style }}
       onContextMenu={e => e.preventDefault()}>
       {parts.map((p, i) => (i % 2 === 1
-        ? <span key={i} onPointerDown={e => down(e, p)} onPointerUp={cancel} onPointerLeave={cancel} onPointerCancel={cancel} onPointerMove={move}
+        ? <span key={i} onPointerDown={e => down(e, p, /^[\s’']*$/.test(parts[i - 1] ?? '') ? parts[i - 2] : undefined)} onPointerUp={cancel} onPointerLeave={cancel} onPointerCancel={cancel} onPointerMove={move}
             style={{ borderRadius: 5, boxShadow: '0 0 0 2px transparent' }}>{p}</span>
         : p))}
     </p>

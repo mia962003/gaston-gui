@@ -34,8 +34,9 @@ export function TabHeader({ title, sub }: { title: string; sub?: string }) {
   )
 }
 
-// Back header of a subpage: scrolls away while reading, comes back as soon as you scroll up a bit
-export function SubHeader({ title, onBack }: { title: string; onBack: () => void }) {
+// Header of a page you can go back from: scrolls away while reading, slides back
+// (over a soft blur) as soon as you scroll up a bit.
+export function RevealHeader({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'rest' | 'up' | 'away'>('rest')
   useEffect(() => {
@@ -52,14 +53,18 @@ export function SubHeader({ title, onBack }: { title: string; onBack: () => void
     layer.addEventListener('scroll', onScroll, { passive: true })
     return () => layer.removeEventListener('scroll', onScroll)
   }, [])
+  return <div ref={ref} className={`subhead subhead-${state}`}>{children}</div>
+}
+
+export function SubHeader({ title, onBack }: { title: string; onBack: () => void }) {
   return (
-    <div ref={ref} className={`subhead subhead-${state}`}>
+    <RevealHeader>
       <header style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <RoundBtn label="Retour" icon={ChevronLeft} onClick={onBack} />
         <h2 className="title" style={{ fontSize: 22, flex: 1, textAlign: 'center' }}>{title}</h2>
         <span style={{ width: 44, flex: 'none' }} />
       </header>
-    </div>
+    </RevealHeader>
   )
 }
 

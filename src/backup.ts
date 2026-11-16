@@ -6,7 +6,7 @@ export interface Backup { app: 'gaston'; version: 1; savedAt: string; words: Wor
 
 export async function makeBackup(): Promise<Backup> {
   const [words, packs, days, kv] = await Promise.all([db.words.toArray(), db.packs.toArray(), db.days.toArray(), db.kv.toArray()])
-  return { app: 'gaston', version: 1, savedAt: new Date().toISOString(), words, packs, days, kv }
+  return { app: 'gaston', version: 1, savedAt: new Date().toISOString(), words: words.filter(w => w.source !== 'demo'), packs, days: days.filter(d => !d.demo), kv }
 }
 
 // On the iPhone this opens the share sheet, so he can choose "Enregistrer dans Fichiers" (iCloud Drive).

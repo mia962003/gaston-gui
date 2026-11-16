@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { NavProvider, useNav, type Route } from './nav'
 import { ensureStarterPacks, getSettings, keepDataSafe } from './db'
+import { syncReminder } from './reminders'
+import { clearDemo } from './demo'
 import { TabBar } from './ui/TabBar'
 import { useQueue } from './queue'
 import { Onboarding } from './screens/Onboarding'
@@ -57,7 +59,7 @@ function Shell({ overlays, firstRun }: { overlays: React.ReactNode; firstRun: bo
 export default function App() {
   const [ready, setReady] = useState<null | boolean>(null)
   const [firstRun, setFirstRun] = useState(false)
-  useEffect(() => { ensureStarterPacks().then(getSettings).then(s => setReady(s.onboarded)); keepDataSafe() }, [])
+  useEffect(() => { ensureStarterPacks().then(clearDemo).then(getSettings).then(s => setReady(s.onboarded)); keepDataSafe(); syncReminder() }, [])
   // The keyboard covers the page (nothing resizes). When it closes, put the page back where it was.
   useEffect(() => {
     const vv = window.visualViewport

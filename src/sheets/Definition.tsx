@@ -100,10 +100,10 @@ export function NotFoundSheet({ word }: { word: string }) {
 }
 
 // Opened by pressing a word while reading: finds it in the dictionary, lets him switch between homonyms
-export function LookupSheet({ word }: { word: string }) {
+export function LookupSheet({ word, prev }: { word: string; prev?: string }) {
   const [hits, setHits] = useState<Hit[] | null>(null)
   const [i, setI] = useState(0)
-  useEffect(() => { lookup(word).then(h => setHits(verbFormsFirst(h))) }, [word])
+  useEffect(() => { lookup(word).then(h => setHits(bestFirst(h, word, prev))) }, [word, prev])
   if (!hits) return <SheetFrame><div style={{ height: 160 }} /></SheetFrame>
   if (hits.length === 0) return <NotFoundSheet word={word} />
   return (
@@ -124,7 +124,21 @@ export function LookupSheet({ word }: { word: string }) {
   )
 }
 
-// In a sentence, "raté" is more often the verb than the adjective: show the conjugated-verb reading first
-function verbFormsFirst(h: Hit[]) {
-  return [...h].sort((a, b) => Number(!!b.form && b.lemma.p.startsWith('v')) - Number(!!a.form && a.lemma.p.startsWith('v')))
+// Which reading to show first, from the word just before it:
+// "les nappes" is the noun, "tu nappes" the verb. Without a clue, a plural noun beats
+// the rare "tu" form of a verb, and otherwise the conjugated verb comes first ("il a raté").
+const DETERMINERS = new Set('le la les l un une des du de d au aux mon ton son ma ta sa mes tes ses notre votre nos vos leurs ce cet cette ces quelques plusieurs chaque certains certaines tous toutes deux trois quatre cinq petits petites grands grandes beaux belles nouveaux nouvelles vieux autres'.split(' '))
+const PRONOUNS = new Set('je j tu il elle on nous vous ils elles se s me m te t ne n y en qui'.split(' '))
+function bestFirst(h: Hit[], word: string, prev?: string) {
+  const p = (prev ?? '').toLowerCase().replace(/[’']/g, '')
+  const isVerb = (x: Hit) => x.lemma.p.startsWith('v')
+  const verbForm = (x: Hit) => !!x.form && isVerb(x)
+  const pluralNoun = h.some(x => !isVerb(x) && /pluriel/.test(x.form?.t ?? '')) && /s$/i.test(word)
+  const score = (x: Hit) => {
+    if (DETERMINERS.has(p)) return isVerb(x) ? 1 : 0
+    if (PRONOUNS.has(p)) return isVerb(x) ? 0 : 1
+    if (pluralNoun) return isVerb(x) ? 1 : 0
+    return verbForm(x) ? 0 : 1
+  }
+  return [...h].sort((a, b) => score(a) - score(b))
 }

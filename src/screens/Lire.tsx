@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Ellipsis, ExternalLink, Info, ListFilter, Newspaper, RefreshCw, RotateCw, Users, WifiOff } from 'lucide-react'
-import { db, getSettings } from '../db'
+import { db } from '../db'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Card, CheckBox, SubHeader, Switch } from '../ui/kit'
 import { PressText } from '../ui/PressText'
 import { ago, cachedFeed, fetchFeed, fetchThread, getLists, removeAccount, saveLists, syncAccounts, type Account, type Post } from '../bsky'
 import { sinceTwoAm } from '../dates'
 import { Tag } from '../ui/Tag'
-import { ALL_THEMES, SOURCES, cachedNews, fetchNews, getNewsPrefs, saveNewsPrefs, type Article, type NewsPrefs } from '../news'
+import { ALL_THEMES, DEFAULT_SOURCES, SOURCES, cachedNews, fetchNews, getNewsPrefs, saveNewsPrefs, type Article, type NewsPrefs } from '../news'
 
 type Seg = 'Posts' | 'Actus'
 let lastSeg: Seg = 'Posts'
@@ -318,7 +318,7 @@ export function PostPage({ uri }: { uri: string }) {
 /* ---------- Actus ---------- */
 
 let memNews: { list: Article[]; at: number } | null = null
-const srcOf = (id: string) => SOURCES.find(s => s.id === id)!
+const srcOf = (id: string) => SOURCES.find(s => s.id === id) ?? SOURCES[1]
 
 function SourceLine({ a }: { a: Article }) {
   const s = srcOf(a.source)
@@ -357,7 +357,7 @@ function FilterActus({ prefs, choices, onApply }: { prefs: NewsPrefs; choices: s
   return (
     <SheetFrame title="Filtrer les actus" footer={
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <button type="button" onClick={() => setP({ themes: [], sources: SOURCES.filter(s => s.id !== 'lemonde').map(s => s.id) })} style={{ height: 44, padding: '0 16px', fontWeight: 600, color: 'var(--ink2)' }}>Réinitialiser</button>
+        <button type="button" onClick={() => setP({ themes: [], sources: DEFAULT_SOURCES })} style={{ height: 44, padding: '0 16px', fontWeight: 600, color: 'var(--ink2)' }}>Réinitialiser</button>
         <Btn style={{ flex: 1 }} onClick={() => onApply(p)}>Afficher les résultats</Btn>
       </div>
     }>
@@ -388,9 +388,8 @@ function Actus({ tick, onDone }: { tick: number; onDone: () => void }) {
   const [refreshing, setRefreshing] = useState(false)
   const [list, setList] = useState<Article[] | null | 'offline'>(memNews?.list ?? null)
   const [prefs, setPrefs] = useState<NewsPrefs | null>(null)
-  const [likes, setLikes] = useState<string[]>([])
   const load = useCallback(async (force = false) => {
-    setPrefs(await getNewsPrefs()); setLikes((await getSettings()).themes)
+    setPrefs(await getNewsPrefs())
     if (!force && memNews && Date.now() - memNews.at < FRESH_MS) return setList(memNews.list)
     if (!memNews) { const c = await cachedNews(); if (c?.length) setList(c) }
     try { const l = await fetchNews(); memNews = { list: l, at: Date.now() }; setList(l) }
@@ -410,11 +409,11 @@ function Actus({ tick, onDone }: { tick: number; onDone: () => void }) {
     })
   }, [tick]) // eslint-disable-line react-hooks/exhaustive-deps
   const apply = async (p: NewsPrefs) => {
-    const sourcesChanged = !prefs || p.sources.some(s => !prefs.sources.includes(s))
+    const changed = !prefs || p.sources.some(s => !prefs.sources.includes(s)) || p.themes.join() !== prefs.themes.join()
     await saveNewsPrefs(p); setPrefs(p); nav.closeSheet()
-    if (sourcesChanged) { memNews = null; setList(null); load(true) }
+    if (changed) { memNews = null; setList(null); load(true) }
   }
-  const openFilter = () => prefs && nav.openSheet(<FilterActus prefs={prefs} choices={(likes.length ? likes : ['Sport', 'Culture', 'Politique', 'Science', 'Tech', 'Économie']).filter(c => ALL_THEMES.includes(c))} onApply={apply} />)
+  const openFilter = () => prefs && nav.openSheet(<FilterActus prefs={prefs} choices={ALL_THEMES} onApply={apply} />)
   if (list === null || !prefs || refreshing) return <NewsSkeleton filter={ghost('Filtrer', openFilter)} />
   if (list === 'offline') return <Empty icon={<WifiOff size={32} />} title="Pas de connexion" text="Les articles arrivent dès que tu es de nouveau en ligne. Tes cartes, elles, marchent sans internet."
     cta={<Btn kind="secondary" icon={RotateCw} onClick={() => { setList(null); load(true) }}>Réessayer</Btn>} />
@@ -424,7 +423,7 @@ function Actus({ tick, onDone }: { tick: number; onDone: () => void }) {
   if (!shown.length) return <>
     <BarRow left="0 article" right={filter} />
     <Empty icon={<Newspaper size={32} />} title="Aucun article pour ces filtres" text="Essaie d’autres thèmes, ou réactive une source."
-      cta={<Btn kind="secondary" onClick={() => apply({ themes: [], sources: SOURCES.filter(s => s.id !== 'lemonde').map(s => s.id) })}>Réinitialiser les filtres</Btn>} />
+      cta={<Btn kind="secondary" onClick={() => apply({ themes: [], sources: DEFAULT_SOURCES })}>Réinitialiser les filtres</Btn>} />
   </>
   return <>
     <BarRow left={`${today} article${today > 1 ? 's' : ''} aujourd’hui`} right={filter} />
@@ -440,13 +439,14 @@ const fullCache = new Map<string, Full>()
 export function ArticlePage({ a }: { a: Article }) {
   const nav = useNav()
   const s = srcOf(a.source)
-  const [full, setFull] = useState<Full | null | 'failed'>(fullCache.get(a.link) ?? null)
+  // full-text feeds already brought the whole article
+  const [full, setFull] = useState<Full | null | 'failed'>(a.body ? { image: '', blocks: a.body } : fullCache.get(a.link) ?? null)
   useEffect(() => {
-    if (fullCache.has(a.link) || !a.link) { if (!a.link) setFull('failed'); return }
+    if (a.body || fullCache.has(a.link) || !a.link) { if (!a.link && !a.body) setFull('failed'); return }
     fetch(`/api/article?url=${encodeURIComponent(a.link)}`).then(r => (r.ok ? r.json() : Promise.reject()))
       .then((f: Full) => { if (f.blocks.length) { fullCache.set(a.link, f); setFull(f) } else setFull('failed') })
       .catch(() => setFull('failed'))
-  }, [a.link])
+  }, [a.link, a.body])
   const words = full && full !== 'failed' ? full.blocks.reduce((n, b) => n + b.text.split(/\s+/).length, 0) : (a.title + ' ' + a.summary).split(/\s+/).length
   const image = (full && full !== 'failed' && full.image) || a.image
   return (

@@ -139,7 +139,11 @@ input[type=search] { -webkit-appearance: none; appearance: none; }
 .pulse { animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .45; } }
 
-/* subpage back header: sticky, hides while scrolling down, slides back on scroll up */
-.subhead { position: sticky; top: 0; z-index: 20; margin: calc(-1 * var(--top)) -20px 6px; padding: calc(var(--top) - 8px) 20px 10px; background: var(--bg); transition: transform .25s ease, box-shadow .25s ease; }
+/* back header of a page: sticky, hides while scrolling down, slides back on scroll up over a soft blur that fades out below it */
+.subhead { position: sticky; top: 0; z-index: 20; margin: calc(-1 * var(--top)) -20px 6px; padding: calc(var(--top) - 8px) 20px 10px; transition: transform .25s ease; }
+.subhead::before { content: ''; position: absolute; inset: 0 0 -28px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .25s ease;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 82%, transparent) calc(100% - 28px), transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+.subhead-up::before { opacity: 1; }
 .subhead-away { transform: translateY(-100%); }
-.subhead-up { box-shadow: 0 1px 0 var(--line), 0 6px 16px rgba(25,51,158,.06); }

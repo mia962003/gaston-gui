@@ -1,93 +1,94 @@
 import { db, getSettings } from './db'
+import { SOURCE_DEFS, TOPICS, feedUrl, type SourceDef } from '../worker/feeds'
 
-// Actus: French news from public RSS feeds, fetched through Gaston's small server (worker/index.ts).
-export interface Source { id: string; name: string; sub: string; letter: string; color: string; level: string }
-export const SOURCES: Source[] = [
-  { id: 'unjour', name: '1jour1actu', sub: 'L’actu expliquée simplement', letter: '1', color: '#1A8AA6', level: 'A2' },
-  { id: 'franceinfo', name: 'franceinfo', sub: 'Actualité', letter: 'F', color: '#E5484D', level: 'B1' },
-  { id: 'vingtminutes', name: '20 Minutes', sub: 'Actualité', letter: '2', color: '#141A33', level: 'B1' },
-  { id: 'rfi', name: 'RFI', sub: 'Actualité du monde', letter: 'R', color: '#C2408E', level: 'B1' },
-  { id: 'lemonde', name: 'Le Monde', sub: 'Actualité', letter: 'M', color: '#4A5375', level: 'B2' },
-]
+// Actus: French news from public feeds, fetched through Gaston's small server (worker/index.ts).
+export type Source = SourceDef
+export const SOURCES: Source[] = SOURCE_DEFS
+const DEFAULT_ON = SOURCES.filter(s => s.on).map(s => s.id)
 
-// Words that place an article in one of the onboarding themes (title, summary and the feed's own category)
-const THEME_WORDS: Record<string, string[]> = {
-  Sport: ['sport', 'match', 'ligue', 'championnat', 'tennis', 'rugby', 'cyclisme', 'tour de france', 'jo ', 'olympi', 'basket', 'marathon', 'formule 1'],
-  Foot: ['foot', 'psg', 'ligue 1', 'om ', 'mbappé', 'ballon d', 'coupe du monde', 'bleus'],
-  Culture: ['culture', 'exposition', 'musée', 'festival', 'théâtre', 'patrimoine'],
-  Cinéma: ['cinéma', 'film', 'réalisat', 'acteur', 'actrice', 'cannes', 'césar', 'box-office'],
-  Séries: ['série', 'netflix', 'saison', 'épisode'],
-  Musique: ['musique', 'concert', 'album', 'chanteu', 'rappeu', 'rap ', 'eurovision'],
-  Tech: ['tech', 'numérique', 'intelligence artificielle', ' ia ', 'smartphone', 'apple', 'google', 'application', 'internet', 'cyber'],
-  'Jeux vidéo': ['jeu vidéo', 'jeux vidéo', 'nintendo', 'playstation', 'xbox', 'gaming'],
-  Science: ['science', 'chercheu', 'étude', 'espace', 'nasa', 'climat', 'découverte', 'planète', 'astronom'],
-  Santé: ['santé', 'médecin', 'hôpital', 'maladie', 'vaccin', 'virus', 'sommeil'],
-  Cuisine: ['cuisine', 'recette', 'restaurant', 'chef ', 'gastronom', 'alimentation'],
-  Voyage: ['voyage', 'tourisme', 'vacances', 'avion', 'train'],
-  Mode: ['mode', 'défilé', 'fashion', 'vêtement'],
-  Nature: ['nature', 'forêt', 'biodiversité', 'parc naturel', 'océan'],
-  Écologie: ['écolog', 'climat', 'pollution', 'énergie', 'environnement', 'recyclage'],
-  Animaux: ['animal', 'animaux', 'chien', 'chat ', 'oiseau', 'espèce'],
-  Histoire: ['histoire', 'historique', 'guerre', 'archéolog', 'anniversaire de'],
-  Politique: ['politique', 'gouvernement', 'président', 'élection', 'assemblée', 'ministre', 'sénat'],
-  Économie: ['économie', 'prix', 'inflation', 'entreprise', 'emploi', 'salaire', 'bourse'],
-  Actualité: [],
-  Humour: ['humour', 'humoriste', 'insolite'],
-  Littérature: ['livre', 'roman', 'écrivain', 'prix goncourt', 'librairie', 'littérat'],
-  Art: [' art ', 'artiste', 'peintre', 'sculpt'],
-  Photo: ['photo'],
-  Design: ['design', 'architect'],
-  Psychologie: ['psycholog', 'santé mentale', 'bien-être', 'stress'],
-  Fête: ['fête', 'noël', 'nouvel an', 'carnaval'],
-  Danse: ['danse', 'ballet', 'danseu'],
-  Voitures: ['voiture', 'automobile', 'auto ', 'électrique', 'permis'],
-}
-export const ALL_THEMES = Object.keys(THEME_WORDS)
+// Topics come from the news sites' own sections (worker/feeds.ts)
+export const ALL_THEMES = Object.keys(TOPICS)
+// onboarding themes that have a matching section
+const ALIASES: Record<string, string> = { Littérature: 'Livres', Écologie: 'Planète', Nature: 'Planète', Actualité: 'Monde' }
+// with no topic chosen: the front pages, plus a mix so it isn't all politics
+const MIX = ['Culture', 'Cinéma', 'Musique', 'Tech', 'Science', 'Santé', 'Planète']
+const PER_FEED = 12
 
-export interface Article { id: string; source: string; title: string; summary: string; link: string; date: string; image?: string; themes: string[] }
+export interface Article { id: string; source: string; title: string; summary: string; link: string; date: string; image?: string; themes: string[]; body?: { text: string; h: boolean }[] }
 
 const strip = (html: string) => {
   const d = new DOMParser().parseFromString(html, 'text/html')
   return (d.body.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
-function themesOf(text: string) {
-  const t = ` ${text.toLowerCase()} `
-  return ALL_THEMES.filter(th => THEME_WORDS[th].some(w => t.includes(w)))
+// A feed that carries the whole article: keep its paragraphs, so it opens complete with no trip to the site
+function bodyOf(html: string) {
+  if (html.length < 1500) return undefined
+  const d = new DOMParser().parseFromString(html, 'text/html')
+  const blocks = [...d.body.querySelectorAll('p, h2, h3')]
+    .map(el => ({ text: (el.textContent ?? '').replace(/\s+/g, ' ').trim(), h: el.tagName !== 'P' }))
+    .filter(b => b.h ? b.text.length > 3 : b.text.length >= 30)
+  return blocks.reduce((n, b) => n + b.text.length, 0) > 1200 ? blocks.slice(0, 80) : undefined
 }
 
-async function fetchSource(s: Source): Promise<Article[]> {
-  const r = await fetch(`/api/rss?src=${s.id}`)
+async function fetchSource(s: Source, topic?: string): Promise<Article[]> {
+  const r = await fetch(`/api/rss?src=${s.id}${topic ? `&topic=${encodeURIComponent(topic)}` : ''}`)
   if (!r.ok) throw new Error(s.id)
   const xml = new DOMParser().parseFromString(await r.text(), 'application/xml')
-  return [...xml.querySelectorAll('item')].slice(0, 40).map(it => {
-    const get = (sel: string) => it.querySelector(sel)?.textContent?.trim() ?? ''
+  const tags = topic ? [topic] : s.topic ? [s.topic] : []
+  // RSS (<item>) or Atom (<entry>)
+  const items = [...xml.querySelectorAll('item')]
+  const entries = items.length ? items : [...xml.getElementsByTagNameNS('*', 'entry')]
+  return entries.slice(0, PER_FEED).map(it => {
+    const get = (sel: string) => it.getElementsByTagName(sel)[0]?.textContent?.trim() ?? ''
+    const full = it.getElementsByTagNameNS('*', 'encoded')[0]?.textContent ?? (items.length ? '' : get('content'))
     const title = strip(get('title'))
-    const summary = strip(get('description')).slice(0, 600)
-    const cats = [...it.querySelectorAll('category')].map(c => c.textContent ?? '').join(' ')
+    const summary = strip(get('description') || get('summary') || full).slice(0, 600)
     const media = it.getElementsByTagNameNS('*', 'content')[0]?.getAttribute('url') || it.getElementsByTagNameNS('*', 'thumbnail')[0]?.getAttribute('url')
     const encl = it.querySelector('enclosure[type^="image"]')?.getAttribute('url')
-    const link = get('link')
-    return { id: link || title, source: s.id, title, summary, link, date: new Date(get('pubDate') || Date.now()).toISOString(), image: media || encl || undefined, themes: themesOf(`${title} ${summary} ${cats}`) }
+    const link = get('link') || it.querySelector('link[rel="alternate"], link')?.getAttribute('href') || ''
+    const date = get('pubDate') || get('published') || get('updated') || get('dc:date')
+    return { id: link || title, source: s.id, title, summary, link, date: new Date(date || Date.now()).toISOString(), image: media || encl || undefined, themes: tags, body: bodyOf(full) }
   }).filter(a => a.title)
 }
 
-export interface NewsPrefs { sources: string[]; themes: string[] } // empty themes = all themes
+export interface NewsPrefs { sources: string[]; themes: string[]; known?: string[] } // empty themes = all themes
+export const DEFAULT_SOURCES = DEFAULT_ON
+// sources added to Gaston later are switched on for him too (unless they're off by default)
 export async function getNewsPrefs(): Promise<NewsPrefs> {
-  return { sources: SOURCES.filter(s => s.id !== 'lemonde').map(s => s.id), themes: [], ...((await db.kv.get('news'))?.value as Partial<NewsPrefs> | undefined) }
+  const saved = (await db.kv.get('news'))?.value as NewsPrefs | undefined
+  if (!saved) return { sources: DEFAULT_ON, themes: [] }
+  const known = saved.known ?? ['unjour', 'franceinfo', 'vingtminutes', 'rfi', 'lemonde']
+  const added = DEFAULT_ON.filter(id => !known.includes(id))
+  return { ...saved, sources: [...saved.sources.filter(id => SOURCES.some(s => s.id === id)), ...added] }
 }
-export const saveNewsPrefs = (p: NewsPrefs) => db.kv.put({ key: 'news', value: p })
+export const saveNewsPrefs = (p: NewsPrefs) => db.kv.put({ key: 'news', value: { ...p, known: SOURCES.map(s => s.id) } })
 
-// Articles from the chosen sources; the ones about his onboarding themes come first
+// What to fetch: the chosen topics, or else the front pages plus his favourite topics (or a varied mix)
+export async function topicsToFetch(prefs: NewsPrefs) {
+  if (prefs.themes.length) return prefs.themes
+  const likes = (await getSettings()).themes.map(t => ALIASES[t] ?? t).filter(t => ALL_THEMES.includes(t) && t !== 'Politique' && t !== 'Monde' && t !== 'Sport' && t !== 'Foot')
+  return [...new Set(likes.length >= 3 ? likes : [...likes, ...MIX])]
+}
+
 export async function fetchNews(): Promise<Article[]> {
   const prefs = await getNewsPrefs()
-  const likes = (await getSettings()).themes
-  const lists = await Promise.allSettled(SOURCES.filter(s => prefs.sources.includes(s.id)).map(fetchSource))
-  const all = lists.flatMap(r => (r.status === 'fulfilled' ? r.value : []))
-  if (!all.length && lists.every(r => r.status === 'rejected')) throw new Error('offline')
-  const recent = all.filter(a => Date.now() - new Date(a.date).getTime() < 3 * 86400_000)
-  const score = (a: Article) => a.themes.filter(t => likes.includes(t)).length
-  const sorted = recent.sort((a, b) => (score(b) > 0 ? 1 : 0) - (score(a) > 0 ? 1 : 0) || b.date.localeCompare(a.date))
+  const topics = await topicsToFetch(prefs)
+  const sources = SOURCES.filter(s => prefs.sources.includes(s.id))
+  const jobs = [
+    ...sources.filter(s => !prefs.themes.length || (s.topic && prefs.themes.includes(s.topic))).map(s => fetchSource(s)),
+    ...sources.flatMap(s => topics.filter(t => feedUrl(s.id, t)).map(t => fetchSource(s, t))),
+  ]
+  const lists = await Promise.allSettled(jobs)
+  if (lists.every(r => r.status === 'rejected')) throw new Error('offline')
+  // the same article can come from the front page and a section: keep one, with its topic
+  const byLink = new Map<string, Article>()
+  for (const a of lists.flatMap(r => (r.status === 'fulfilled' ? r.value : []))) {
+    const prev = byLink.get(a.id)
+    byLink.set(a.id, prev ? { ...prev, themes: [...new Set([...prev.themes, ...a.themes])] } : a)
+  }
+  const recent = [...byLink.values()].filter(a => Date.now() - new Date(a.date).getTime() < 3 * 86400_000)
+  const sorted = recent.sort((a, b) => b.date.localeCompare(a.date))
   await db.kv.put({ key: 'newsCache', value: sorted })
   return sorted
 }
