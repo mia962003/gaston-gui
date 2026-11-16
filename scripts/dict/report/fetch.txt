@@ -3,3 +3,6 @@ https://kaikki.org/frwiktionary/Fran%C3%A7ais/index.html: 1 jsonl links: ['kaikk
 https://kaikki.org/frwiktionary/index.html: 0 jsonl links: []
 OK https://kaikki.org/frwiktionary/Fran%C3%A7ais/kaikki.org-dictionary-Fran%C3%A7ais.jsonl (3066 MB)
 source: https://kaikki.org/frwiktionary/Fran%C3%A7ais/kaikki.org-dictionary-Fran%C3%A7ais.jsonl
+https://kaikki.org/ptwiktionary/rawdata.html: 2 jsonl links: ['raw-wiktextract-data.jsonl', 'raw-wiktextract-data.jsonl.gz']
+https://kaikki.org/ptwiktionary/index.html: 0 jsonl links: []
+OK portuguese https://kaikki.org/ptwiktionary/raw-wiktextract-data.jsonl (341 MB)

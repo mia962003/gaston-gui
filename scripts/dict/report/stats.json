@@ -2,9 +2,10 @@
  "stats": {
   "entries": 2112393,
   "lemmas": 131653,
+  "portuguese_filled": 6267,
   "forms": 317649,
   "files": 577,
-  "megabytes": 57.5
+  "megabytes": 51.2
  },
  "pos": [
   [
