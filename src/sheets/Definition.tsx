@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Clock3, Folder, Plus } from 'lucide-react'
 import panda from '../assets/panda.svg'
-import { db, defaultPackFor, wordKey } from '../db'
+import { db, wordKey } from '../db'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Pos, SpeakBtn, Translations } from '../ui/kit'
 import { cardWord, firstEn, firstPt, lookup, type Hit } from '../dict'
@@ -28,21 +28,24 @@ export function DefinitionSheet({ hit, typed }: { hit: Hit; typed?: string }) {
   const nav = useNav()
   const { lemma: l, form } = hit
   const saved = useSaved(hit)
-  const [packId, setPackId] = useState<string | null>(defaultPackFor(l.p))
   const [choosing, setChoosing] = useState(false)
-  const pack = useLiveQuery(() => { const id = saved ? saved.packId : packId; return id ? db.packs.get(id) : undefined }, [saved?.packId, packId])
+  const pack = useLiveQuery(() => saved?.packId ? db.packs.get(saved.packId) : undefined, [saved?.packId])
   if (saved === undefined) return null
 
   if (choosing) {
-    return <ChoosePack title={`Choisir un pack pour «\u00a0${cardWord(l)}\u00a0»`} selected={saved ? saved.packId ?? null : packId} onPick={async id => {
-      if (saved) { await db.words.update(saved.id!, { packId: id }); nav.toast('Tes modifications sont enregistrées.') } else setPackId(id)
+    const title = `Choisir un pack pour «\u00a0${cardWord(l)}\u00a0»`
+    if (!saved) return <ChoosePack title={title} selected={undefined} cta="Ajouter à mes cartes" onPick={async id => {
+      await addFromDict(hit, id); nav.closeSheet(); nav.toast('Ce mot a été ajouté à tes cartes.')
+    }} />
+    return <ChoosePack title={title} selected={saved.packId ?? null} onPick={async id => {
+      await db.words.update(saved.id!, { packId: id }); nav.toast('Tes modifications sont enregistrées.')
       setChoosing(false)
     }} />
   }
 
   const isVerbForm = !!form && VERB_FORMS.some(v => form.t.includes(v))
   const title = form && !isVerbForm ? form.w : l.w
-  const add = async () => { await addFromDict(hit, packId); nav.closeSheet(); nav.toast('Ce mot a été ajouté à tes cartes.') }
+  const add = () => setChoosing(true)
 
   return (
     <SheetFrame footer={saved
@@ -74,10 +77,10 @@ export function DefinitionSheet({ hit, typed }: { hit: Hit; typed?: string }) {
           {m.x && <div style={{ marginTop: 10, background: 'var(--bg)', borderRadius: 14, padding: '10px 14px', fontSize: 15, color: 'var(--ink2)' }}>{m.x}</div>}
         </div>
       ))}
-      <button type="button" onClick={() => setChoosing(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--line)', fontSize: 14, color: 'var(--muted)', textAlign: 'left' }}>
+      {saved && <button type="button" onClick={() => setChoosing(true)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--line)', fontSize: 14, color: 'var(--muted)', textAlign: 'left' }}>
         <Folder size={16} /><span>Pack : {pack?.name ?? 'aucun'}</span>
-        <span style={{ marginLeft: 'auto', color: 'var(--navy)', fontWeight: 600 }}>{saved ? 'Changer' : 'Choisir'}</span>
-      </button>
+        <span style={{ marginLeft: 'auto', color: 'var(--navy)', fontWeight: 600 }}>Changer</span>
+      </button>}
     </SheetFrame>
   )
 }

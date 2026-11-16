@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Check, Plus, Search, Trash2 } from 'lucide-react'
 import panda from '../assets/panda.svg'
 import { Btn, Card, Pos, SpeakBtn, StreakCard, TabHeader, Translations } from '../ui/kit'
-import { db, defaultPackFor } from '../db'
+import { db } from '../db'
+import { ChoosePack } from '../sheets/WordSheets'
 import { dayKey, dayMonth, greeting, streak, weekDone, weekIndex } from '../dates'
 import { SheetFrame, useNav } from '../nav'
 import { wordOfTheDay } from '../data/packs'
@@ -67,16 +68,21 @@ export function Accueil() {
       return
     }
     // hold the card in place while the data updates (a few renders), then let go
-    anchorTop.current = anchor.current?.getBoundingClientRect().top ?? null
-    window.setTimeout(() => { anchorTop.current = null }, 1000)
+    const hold = () => {
+      anchorTop.current = anchor.current?.getBoundingClientRect().top ?? null
+      window.setTimeout(() => { anchorTop.current = null }, 1000)
+    }
     if (savedWord) {
+      hold()
       await db.words.delete(savedWord.id!)
       nav.toast('Ce mot a été retiré de tes cartes.')
       return
     }
-    setJustAdded(true)
-    await db.words.add({ ...motDuJour, packId: defaultPackFor(motDuJour.pos), source: 'jour', createdAt: Date.now(), due: 0 })
-    nav.toast('Ce mot a été ajouté à tes cartes.')
+    nav.openSheet(<ChoosePack title={`Choisir un pack pour «\u00a0${motDuJour.fr}\u00a0»`} selected={undefined} cta="Ajouter à mes cartes" onPick={async id => {
+      hold(); setJustAdded(true); nav.closeSheet()
+      await db.words.add({ ...motDuJour, packId: id, source: 'jour', createdAt: Date.now(), due: 0 })
+      nav.toast('Ce mot a été ajouté à tes cartes.')
+    }} />)
   }
 
   let hero

@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Mic, Pencil, Plus, Search, SearchX } from 'lucide-react'
 import panda from '../assets/panda.svg'
-import { db, defaultPackFor, wordKey } from '../db'
+import { db, wordKey } from '../db'
 import { useNav } from '../nav'
 import { Btn, Card, SubHeader } from '../ui/kit'
 import { cardWord, firstEn, firstPt, search, type Hit, type Lemma } from '../dict'
 import { DefinitionSheet, addFromDict } from '../sheets/Definition'
-import { WordForm } from '../sheets/WordSheets'
+import { ChoosePack, WordForm } from '../sheets/WordSheets'
 
 type SR = { lang: string; interimResults: boolean; continuous: boolean; onresult: (e: { results: { 0: { transcript: string } }[] }) => void; onend: () => void; onerror: (e: { error: string }) => void; start: () => void; abort: () => void }
 const Recognition = (window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR }).SpeechRecognition
@@ -76,7 +76,9 @@ function ResultRow({ hit, last }: { hit: Hit; last: boolean }) {
       if (saved.srs || saved.source !== 'lire') return // only undo a word just added from here
       await db.words.delete(saved.id!); nav.toast('Ce mot a été retiré de tes cartes.')
     } else {
-      await addFromDict(hit, defaultPackFor(l.p)); nav.toast('Ce mot a été ajouté à tes cartes.')
+      nav.openSheet(<ChoosePack title={`Choisir un pack pour «\u00a0${cardWord(l)}\u00a0»`} selected={undefined} cta="Ajouter à mes cartes" onPick={async id => {
+        await addFromDict(hit, id); nav.closeSheet(); nav.toast('Ce mot a été ajouté à tes cartes.')
+      }} />)
     }
   }
   return (
