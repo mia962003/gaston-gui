@@ -4,7 +4,7 @@ import { ArrowRight, Check, Plus, Search } from 'lucide-react'
 import panda from '../assets/panda.svg'
 import { Btn, Card, Pos, SpeakBtn, StreakCard, TabHeader, Translations } from '../ui/kit'
 import { db, defaultPackFor } from '../db'
-import { dayKey, longDate, streak, weekDone, weekIndex } from '../dates'
+import { dayKey, dayMonth, greeting, streak, weekDone, weekIndex } from '../dates'
 import { useNav } from '../nav'
 import { wordOfTheDay } from '../data/packs'
 import { PandaCard } from '../ui/PandaCard'
@@ -84,7 +84,7 @@ export function Accueil() {
 
   return (
     <main className="page">
-      <TabHeader title="Accueil" sub={longDate()} />
+      <TabHeader title={greeting()} sub={dayMonth()} />
       {hero}
       <StreakCard streak={streak(days)} week={weekDone(days)} todayIndex={weekIndex()} style={{ marginTop: 16 }} />
       <button type="button" onClick={() => nav.push('NouveauMot')} className="card"

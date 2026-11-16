@@ -76,7 +76,7 @@ export async function fetchFeed(accounts: Account[], withReplies: boolean): Prom
     while (i < on.length) {
       const a = on[i++]
       try {
-        const r = await get<{ feed: any[] }>('app.bsky.feed.getAuthorFeed', { actor: a.did, limit: '15', filter: withReplies ? 'posts_with_replies' : 'posts_no_replies' })
+        const r = await get<{ feed: any[] }>('app.bsky.feed.getAuthorFeed', { actor: a.did, limit: '25', filter: withReplies ? 'posts_with_replies' : 'posts_no_replies' })
         for (const item of r.feed) {
           if (item.reason) continue // a repost
           if (item.post.author.did !== a.did || !french(item.post)) continue
@@ -87,7 +87,7 @@ export async function fetchFeed(accounts: Account[], withReplies: boolean): Prom
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker))
-  const posts = all.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 80)
+  const posts = all.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 200)
   await db.kv.put({ key: 'feedCache', value: { at: Date.now(), posts } })
   return posts
 }

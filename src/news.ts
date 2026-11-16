@@ -60,7 +60,7 @@ async function fetchSource(s: Source): Promise<Article[]> {
   const r = await fetch(`/api/rss?src=${s.id}`)
   if (!r.ok) throw new Error(s.id)
   const xml = new DOMParser().parseFromString(await r.text(), 'application/xml')
-  return [...xml.querySelectorAll('item')].slice(0, 25).map(it => {
+  return [...xml.querySelectorAll('item')].slice(0, 40).map(it => {
     const get = (sel: string) => it.querySelector(sel)?.textContent?.trim() ?? ''
     const title = strip(get('title'))
     const summary = strip(get('description')).slice(0, 600)

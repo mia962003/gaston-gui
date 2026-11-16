@@ -1,18 +1,36 @@
 import type { Day } from './db'
 
-export const dayKey = (d = new Date()) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+// Gaston's day starts at 5am (Brazil time on his phone): before 5am it's still "yesterday"
+// for the daily review, the streak and the mot du jour.
+export const DAY_STARTS_AT = 5
+const appDay = (d: Date) => new Date(d.getTime() - DAY_STARTS_AT * 3600_000)
+
+export const dayKey = (d = new Date()) => {
+  const a = appDay(d)
+  return `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}-${String(a.getDate()).padStart(2, '0')}`
+}
 
 export const addDays = (d: Date, n: number) => { const c = new Date(d); c.setDate(c.getDate() + n); return c }
 
-// "Vendredi 13 novembre"
-export function longDate(d = new Date()) {
-  const s = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-  return s.charAt(0).toUpperCase() + s.slice(1)
+// "16 novembre"
+export function dayMonth(d = new Date()) {
+  return appDay(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+}
+
+// "Bon lundi !"
+export function greeting(d = new Date()) {
+  return `Bon ${appDay(d).toLocaleDateString('fr-FR', { weekday: 'long' })}\u00a0!`
+}
+
+// Posts and articles "today": since 2am on his phone (6am in France)
+export function sinceTwoAm(iso: string, now = new Date()) {
+  const start = new Date(now); start.setHours(2, 0, 0, 0)
+  if (now < start) start.setDate(start.getDate() - 1)
+  return new Date(iso) >= start
 }
 
 // Monday = 0 ... Sunday = 6
-export const weekIndex = (d = new Date()) => (d.getDay() + 6) % 7
+export const weekIndex = (d = new Date()) => (appDay(d).getDay() + 6) % 7
 
 export function weekDone(days: Day[], today = new Date()): boolean[] {
   const done = new Set(days.filter(d => d.done).map(d => d.date))

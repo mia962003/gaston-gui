@@ -3,10 +3,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Ellipsis, ExternalLink, Info, ListFilter, Newspaper, RefreshCw, RotateCw, Users, WifiOff } from 'lucide-react'
 import { db, getSettings } from '../db'
 import { SheetFrame, useNav } from '../nav'
-import { Btn, Card, CheckBox, SubHeader, Switch, TabHeader } from '../ui/kit'
+import { Btn, Card, CheckBox, SubHeader, Switch } from '../ui/kit'
 import { PressText } from '../ui/PressText'
 import { ago, cachedFeed, fetchFeed, fetchThread, getLists, removeAccount, saveLists, syncAccounts, type Account, type Post } from '../bsky'
-import { dayKey } from '../dates'
+import { sinceTwoAm } from '../dates'
 import { Tag } from '../ui/Tag'
 import { ALL_THEMES, SOURCES, cachedNews, fetchNews, getNewsPrefs, saveNewsPrefs, type Article, type NewsPrefs } from '../news'
 
@@ -185,9 +185,17 @@ function FilterPosts({ onApply }: { onApply: () => void }) {
 
 type State = { kind: 'loading' } | { kind: 'empty' } | { kind: 'offline' } | { kind: 'ok'; posts: Post[] }
 
-function Posts() {
+const POSTS_PAGE = 20
+const NEWS_PAGE = 10
+
+function MoreBtn({ label, onClick }: { label: string; onClick: () => void }) {
+  return <div style={{ marginTop: 20 }}><Btn kind="secondary" onClick={onClick}>{label}</Btn></div>
+}
+
+function Posts({ tick, onDone }: { tick: number; onDone: () => void }) {
   const nav = useNav()
   const [state, setState] = useState<State>(memFeed ? { kind: 'ok', posts: memFeed.posts } : { kind: 'loading' })
+  const [count, setCount] = useState(POSTS_PAGE)
   const load = useCallback(async (force = false) => {
     if (!force && memFeed && Date.now() - memFeed.at < FRESH_MS) { setState({ kind: 'ok', posts: memFeed.posts }); return }
     let lists = await getLists()
@@ -205,6 +213,7 @@ function Posts() {
     }
   }, [])
   useEffect(() => { load() }, [load])
+  useEffect(() => { if (tick) load(true).finally(() => { setCount(POSTS_PAGE); onDone() }) }, [tick]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = () => setState(s => (memFeed && s.kind === 'ok' ? { kind: 'ok', posts: memFeed.posts } : s)); window.addEventListener('gaston:feed', f); return () => window.removeEventListener('gaston:feed', f) }, [])
 
   const filter = ghost('Filtrer', () => nav.openSheet(<FilterPosts onApply={() => { nav.closeSheet(); memFeed = null; setState({ kind: 'loading' }); load(true) }} />))
@@ -223,22 +232,34 @@ function Posts() {
     cta={<Btn icon={RefreshCw} onClick={async () => { setState({ kind: 'loading' }); try { await syncAccounts() } catch { /* offline */ } load(true) }}>Synchroniser</Btn>} />
   if (state.kind === 'offline') return <Empty icon={<WifiOff size={32} />} title="Pas de connexion" text="Les posts arrivent dès que tu es de nouveau en ligne. Tes cartes, elles, marchent sans internet."
     cta={<Btn kind="secondary" icon={RotateCw} onClick={() => { setState({ kind: 'loading' }); load(true) }}>Réessayer</Btn>} />
-  const today = state.posts.filter(p => dayKey(new Date(p.createdAt)) === dayKey()).length
+  const today = state.posts.filter(p => sinceTwoAm(p.createdAt)).length
   return <>
     <BarRow left={`${today} post${today > 1 ? 's' : ''} aujourd’hui`} right={filter} />
-    {state.posts.map((p, i) => <PostCard key={p.uri} p={p} mt={i ? 16 : 0} onOpen={() => nav.push('Post', { uri: p.uri })} />)}
+    {state.posts.slice(0, count).map((p, i) => <PostCard key={p.uri} p={p} mt={i ? 16 : 0} onOpen={() => nav.push('Post', { uri: p.uri })} />)}
+    {state.posts.length > count && <MoreBtn label="Voir plus de posts" onClick={() => setCount(c => c + POSTS_PAGE)} />}
   </>
 }
 
 export function Lire() {
   const [seg, setSeg] = useState<Seg>(lastSeg)
+  const [tick, setTick] = useState(0)
+  const [busy, setBusy] = useState(false)
   const change = (s: Seg) => { lastSeg = s; setSeg(s) }
+  const refresh = () => { if (!busy) { setBusy(true); setTick(t => t + 1) } }
   return (
     <main style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', padding: 'var(--top) 20px calc(106px + var(--bottom))' }}>
-      <TabHeader title="Lire" sub="Des posts et des articles en français" />
+      <header style={{ marginBottom: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56 }}>
+          <button type="button" aria-label="Actualiser" onClick={refresh} className="round" style={{ background: '#fff' }}>
+            <RefreshCw size={20} className={busy ? 'spin' : undefined} />
+          </button>
+          <h1 className="h1">Lire</h1>
+        </div>
+        <p className="muted" style={{ marginTop: -2 }}>Des posts et des articles en français</p>
+      </header>
       <Segmented value={seg} onChange={change} />
       <Tip />
-      {seg === 'Posts' ? <Posts /> : <Actus />}
+      {seg === 'Posts' ? <Posts tick={tick} onDone={() => setBusy(false)} /> : <Actus tick={tick} onDone={() => setBusy(false)} />}
     </main>
   )
 }
@@ -330,8 +351,9 @@ function FilterActus({ prefs, choices, onApply }: { prefs: NewsPrefs; choices: s
   )
 }
 
-function Actus() {
+function Actus({ tick, onDone }: { tick: number; onDone: () => void }) {
   const nav = useNav()
+  const [count, setCount] = useState(NEWS_PAGE)
   const [list, setList] = useState<Article[] | null | 'offline'>(memNews?.list ?? null)
   const [prefs, setPrefs] = useState<NewsPrefs | null>(null)
   const [likes, setLikes] = useState<string[]>([])
@@ -343,6 +365,7 @@ function Actus() {
     catch { const c = await cachedNews(); setList(c?.length ? c : 'offline') }
   }, [])
   useEffect(() => { load() }, [load])
+  useEffect(() => { if (tick) load(true).finally(() => { setCount(NEWS_PAGE); onDone() }) }, [tick]) // eslint-disable-line react-hooks/exhaustive-deps
   if (list === null || !prefs) return <BarRow left="Chargement…" />
   if (list === 'offline') return <Empty icon={<WifiOff size={32} />} title="Pas de connexion" text="Les articles arrivent dès que tu es de nouveau en ligne. Tes cartes, elles, marchent sans internet."
     cta={<Btn kind="secondary" icon={RotateCw} onClick={() => { setList(null); load(true) }}>Réessayer</Btn>} />
@@ -354,7 +377,7 @@ function Actus() {
     if (sourcesChanged) { memNews = null; setList(null); load(true) }
   }
   const filter = ghost('Filtrer', () => nav.openSheet(<FilterActus prefs={prefs} choices={choices.filter(c => ALL_THEMES.includes(c))} onApply={apply} />))
-  const today = shown.filter(a => dayKey(new Date(a.date)) === dayKey()).length
+  const today = shown.filter(a => sinceTwoAm(a.date)).length
   if (!shown.length) return <>
     <BarRow left="0 article" right={filter} />
     <Empty icon={<Newspaper size={32} />} title="Aucun article pour ces filtres" text="Essaie d’autres thèmes, ou réactive une source."
@@ -362,23 +385,43 @@ function Actus() {
   </>
   return <>
     <BarRow left={`${today} article${today > 1 ? 's' : ''} aujourd’hui`} right={filter} />
-    {shown.map((a, i) => <ArticleCard key={a.id} a={a} mt={i ? 16 : 0} />)}
+    {shown.slice(0, count).map((a, i) => <ArticleCard key={a.id} a={a} mt={i ? 16 : 0} />)}
+    {shown.length > count && <MoreBtn label="Voir plus d’articles" onClick={() => setCount(c => c + NEWS_PAGE)} />}
   </>
 }
 
+type Full = { image: string; blocks: { text: string; h: boolean }[] }
+const fullCache = new Map<string, Full>()
+
+// The full article, read from the source's page by Gaston's server (like Safari's Reader view)
 export function ArticlePage({ a }: { a: Article }) {
   const nav = useNav()
   const s = srcOf(a.source)
-  const minutes = Math.max(1, Math.round((a.title + ' ' + a.summary).split(/\s+/).length / 180))
+  const [full, setFull] = useState<Full | null | 'failed'>(fullCache.get(a.link) ?? null)
+  useEffect(() => {
+    if (fullCache.has(a.link) || !a.link) { if (!a.link) setFull('failed'); return }
+    fetch(`/api/article?url=${encodeURIComponent(a.link)}`).then(r => (r.ok ? r.json() : Promise.reject()))
+      .then((f: Full) => { if (f.blocks.length) { fullCache.set(a.link, f); setFull(f) } else setFull('failed') })
+      .catch(() => setFull('failed'))
+  }, [a.link])
+  const words = full && full !== 'failed' ? full.blocks.reduce((n, b) => n + b.text.split(/\s+/).length, 0) : (a.title + ' ' + a.summary).split(/\s+/).length
+  const image = (full && full !== 'failed' && full.image) || a.image
   return (
     <main className="page">
       <SubHeader title={s.name} onBack={nav.pop} />
       <div style={{ display: 'flex', gap: 6, margin: '8px 0 20px' }}>{a.themes[0] && <Tag>{a.themes[0]}</Tag>}<Tag kind="soft">Niveau {s.level}</Tag></div>
       <h1 className="h1" style={{ fontSize: 26 }}>{a.title}</h1>
-      <p className="muted" style={{ fontSize: 15, marginTop: 12, paddingBottom: 20, borderBottom: '1px solid var(--line)' }}>{ago(a.date)} · {minutes} min de lecture</p>
-      {a.image && <img src={a.image} alt="" style={{ width: '100%', borderRadius: 18, marginTop: 24, aspectRatio: '16/10', objectFit: 'cover', background: 'var(--grey)' }} />}
-      <PressText text={a.summary || a.title} style={{ marginTop: 24 }} />
-      {a.link && <a href={a.link} target="_blank" rel="noreferrer" className="btn secondary" style={{ marginTop: 28, textDecoration: 'none' }}><ExternalLink size={20} />Lire la suite sur {s.name}</a>}
+      <p className="muted" style={{ fontSize: 15, marginTop: 12, paddingBottom: 20, borderBottom: '1px solid var(--line)' }}>{ago(a.date) === 'hier' ? 'Hier' : `Il y a ${ago(a.date)}`} · {Math.max(1, Math.round(words / 180))} min de lecture</p>
+      {image && <img src={image} alt="" style={{ width: '100%', borderRadius: 18, marginTop: 24, aspectRatio: '16/10', objectFit: 'cover', background: 'var(--grey)' }} />}
+      {full === null && [100, 92, 96, 60].map((w, i) => <div key={i} className="pulse" style={{ height: 14, width: `${w}%`, background: '#E3E8F4', borderRadius: 8, marginTop: i ? 12 : 28 }} />)}
+      {full && full !== 'failed' && full.blocks.map((b, i) => b.h
+        ? <h2 key={i} className="h2" style={{ marginTop: 28 }}>{b.text}</h2>
+        : <PressText key={i} text={b.text} style={{ marginTop: i ? 16 : 24 }} />)}
+      {full === 'failed' && <>
+        <PressText text={a.summary || a.title} style={{ marginTop: 24 }} />
+        <p className="muted" style={{ fontSize: 14, marginTop: 16 }}>Le texte complet n’a pas pu être chargé ici.</p>
+      </>}
+      {a.link && <a href={a.link} target="_blank" rel="noreferrer" className="btn secondary" style={{ marginTop: 28, textDecoration: 'none' }}><ExternalLink size={20} />{full && full !== 'failed' ? `Voir sur ${s.name}` : `Lire la suite sur ${s.name}`}</a>}
     </main>
   )
 }
