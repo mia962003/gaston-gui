@@ -19,7 +19,17 @@ const MAX_REPEATS = 3
 
 export interface SessionResult { counts: Record<number, number>; practice: boolean; finishedDay: boolean; packId?: string }
 
-// Builds today's cards: due reviews first, then new words up to the daily limit.
+// Takes cards from each pack in turn (verbs, animals, verbs, animals…), keeping each pack's own order
+function alternatePacks(words: Word[]): Word[] {
+  const groups = new Map<string, Word[]>()
+  for (const w of words) { const k = w.packId ?? ''; if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(w) }
+  const lists = [...groups.values()], out: Word[] = []
+  for (let i = 0; out.length < words.length; i++) for (const l of lists) if (l[i]) out.push(l[i])
+  return out
+}
+
+// Builds today's cards: due reviews first, then new words up to the daily limit,
+// alternating between packs inside each group.
 // Practising a pack takes up to 20 of its words and changes nothing in the schedule.
 async function buildSession(packId?: string): Promise<number[]> {
   const words = await db.words.toArray()
@@ -29,8 +39,8 @@ async function buildSession(packId?: string): Promise<number[]> {
   }
   const now = Date.now()
   const q = await todayQueue()
-  const reviews = words.filter(w => w.srs && w.due <= now).sort((a, b) => a.due - b.due)
-  const fresh = words.filter(w => !w.srs).sort((a, b) => b.createdAt - a.createdAt).slice(0, q.newLeft)
+  const reviews = alternatePacks(words.filter(w => w.srs && w.due <= now).sort((a, b) => a.due - b.due))
+  const fresh = alternatePacks(words.filter(w => !w.srs).sort((a, b) => b.createdAt - a.createdAt)).slice(0, q.newLeft)
   return [...reviews, ...fresh].map(w => w.id!)
 }
 

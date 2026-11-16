@@ -41,7 +41,8 @@ export function DefinitionSheet({ hit, typed }: { hit: Hit; typed?: string }) {
   }
 
   const isVerbForm = !!form && VERB_FORMS.some(v => form.t.includes(v))
-  const title = form && !isVerbForm ? form.w : l.w
+  // nouns always with their article, to remember the gender ("la boulangerie", "les nappes")
+  const title = form && !isVerbForm ? (l.p.startsWith('n.') && /pluriel/.test(form.t) ? `les ${form.w}` : form.w) : cardWord(l)
   const add = async () => { await addFromDict(hit, packId); nav.closeSheet(); nav.toast('Ce mot a été ajouté à tes cartes.') }
 
   return (
@@ -49,7 +50,7 @@ export function DefinitionSheet({ hit, typed }: { hit: Hit; typed?: string }) {
       ? <Btn kind="secondary" icon={Check} disabled>Déjà dans tes cartes</Btn>
       : <Btn icon={Plus} onClick={add}>Ajouter à mes cartes</Btn>}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div className="title" style={{ fontSize: 32, lineHeight: 1.2 }}>{title}</div><SpeakBtn text={title} audio={title === l.w ? l.a : undefined} />
+        <div className="title" style={{ fontSize: 32, lineHeight: 1.2 }}>{title}</div><SpeakBtn text={title} audio={title === cardWord(l) ? l.a : undefined} />
       </div>
       <p style={{ marginTop: 2 }}>
         <Pos size={16}>{l.p}</Pos>
@@ -114,7 +115,7 @@ export function LookupSheet({ word, prev }: { word: string; prev?: string }) {
             <button key={k} type="button" onClick={() => setI(k)} aria-pressed={k === i}
               style={{ height: 32, padding: '0 12px', borderRadius: 999, flex: 'none', fontSize: 14, fontWeight: k === i ? 600 : 500, whiteSpace: 'nowrap', transition: 'background .2s',
                 background: k === i ? 'var(--t50)' : '#fff', color: k === i ? 'var(--navy)' : 'var(--ink2)', boxShadow: k === i ? 'inset 0 0 0 1.5px var(--blue)' : 'inset 0 0 0 1px var(--line)' }}>
-              {h.lemma.w} <i style={{ color: 'var(--muted)', fontWeight: 400 }}>{h.lemma.p}</i>
+              {cardWord(h.lemma)} <i style={{ color: 'var(--muted)', fontWeight: 400 }}>{h.lemma.p}</i>
             </button>
           ))}
         </div>

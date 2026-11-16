@@ -8,7 +8,7 @@ import { PressText } from '../ui/PressText'
 import { ago, cachedFeed, fetchFeed, fetchThread, getLists, removeAccount, saveLists, syncAccounts, type Account, type Post } from '../bsky'
 import { sinceTwoAm } from '../dates'
 import { Tag } from '../ui/Tag'
-import { ALL_THEMES, DEFAULT_SOURCES, SOURCES, cachedNews, fetchNews, getNewsPrefs, saveNewsPrefs, type Article, type NewsPrefs } from '../news'
+import { ALL_THEMES, DEFAULT_SOURCES, SOURCES, isFull, loadFullArticles, markFull, cachedNews, fetchNews, getNewsPrefs, saveNewsPrefs, type Article, type NewsPrefs } from '../news'
 
 type Seg = 'Posts' | 'Actus'
 let lastSeg: Seg = 'Posts'
@@ -338,7 +338,7 @@ function ArticleCard({ a, mt }: { a: Article; mt: number }) {
       <h2 className="h2">{a.title}</h2>
       {a.summary && <p className="ink2" style={{ fontSize: 15, marginTop: 6, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{a.summary}</p>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
-        {a.themes[0] && <Tag>{a.themes[0]}</Tag>}<Tag kind="soft">Niveau {srcOf(a.source).level}</Tag>
+        {a.themes[0] && <Tag>{a.themes[0]}</Tag>}{isFull(a) && <Tag kind="soft">Article complet</Tag>}
         <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--navy)', fontWeight: 600, fontSize: 15 }}>Tout lire <ArrowRight size={16} /></span>
       </div>
     </button>
@@ -373,7 +373,7 @@ function FilterActus({ prefs, choices, onApply }: { prefs: NewsPrefs; choices: s
         {SOURCES.map((s, i) => (
           <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: i ? '1px solid var(--line)' : undefined, marginTop: i ? 0 : 10 }}>
             <span className="title" style={{ width: 40, height: 40, borderRadius: 999, background: s.color, color: '#fff', display: 'grid', placeItems: 'center', flex: 'none', fontSize: 18 }}>{s.letter}</span>
-            <span style={{ flex: 1 }}><b style={{ display: 'block', fontWeight: 600, fontSize: 15 }}>{s.name}</b><span style={{ fontSize: 13, color: 'var(--muted)' }}>{s.sub} · niveau {s.level}</span></span>
+            <span style={{ flex: 1 }}><b style={{ display: 'block', fontWeight: 600, fontSize: 15 }}>{s.name}</b><span style={{ fontSize: 13, color: 'var(--muted)' }}>{s.sub}</span></span>
             <Switch label={s.name} on={p.sources.includes(s.id)} onChange={() => toggleSrc(s.id)} />
           </div>
         ))}
@@ -389,7 +389,7 @@ function Actus({ tick, onDone }: { tick: number; onDone: () => void }) {
   const [list, setList] = useState<Article[] | null | 'offline'>(memNews?.list ?? null)
   const [prefs, setPrefs] = useState<NewsPrefs | null>(null)
   const load = useCallback(async (force = false) => {
-    setPrefs(await getNewsPrefs())
+    setPrefs(await getNewsPrefs()); await loadFullArticles()
     if (!force && memNews && Date.now() - memNews.at < FRESH_MS) return setList(memNews.list)
     if (!memNews) { const c = await cachedNews(); if (c?.length) setList(c) }
     try { const l = await fetchNews(); memNews = { list: l, at: Date.now() }; setList(l) }
@@ -444,7 +444,11 @@ export function ArticlePage({ a }: { a: Article }) {
   useEffect(() => {
     if (a.body || fullCache.has(a.link) || !a.link) { if (!a.link && !a.body) setFull('failed'); return }
     fetch(`/api/article?url=${encodeURIComponent(a.link)}`).then(r => (r.ok ? r.json() : Promise.reject()))
-      .then((f: Full) => { if (f.blocks.length) { fullCache.set(a.link, f); setFull(f) } else setFull('failed') })
+      .then((f: Full) => {
+        if (!f.blocks.length) return setFull('failed')
+        fullCache.set(a.link, f); setFull(f)
+        if (f.blocks.reduce((n, b) => n + b.text.length, 0) > 1500) markFull(a.link)
+      })
       .catch(() => setFull('failed'))
   }, [a.link, a.body])
   const words = full && full !== 'failed' ? full.blocks.reduce((n, b) => n + b.text.split(/\s+/).length, 0) : (a.title + ' ' + a.summary).split(/\s+/).length
@@ -452,8 +456,8 @@ export function ArticlePage({ a }: { a: Article }) {
   return (
     <main className="page">
       <SubHeader title={s.name} onBack={nav.pop} />
-      <div style={{ display: 'flex', gap: 6, margin: '8px 0 20px' }}>{a.themes[0] && <Tag>{a.themes[0]}</Tag>}<Tag kind="soft">Niveau {s.level}</Tag></div>
-      <h1 className="h1" style={{ fontSize: 26 }}>{a.title}</h1>
+      {a.themes[0] && <div style={{ display: 'flex', gap: 6, margin: '8px 0 20px' }}><Tag>{a.themes[0]}</Tag></div>}
+      <PressText text={a.title} heading className="h1" style={{ fontSize: 26, lineHeight: 1.25, whiteSpace: 'normal' }} />
       <p className="muted" style={{ fontSize: 15, marginTop: 12, paddingBottom: 20, borderBottom: '1px solid var(--line)' }}>{ago(a.date) === 'hier' ? 'Hier' : `Il y a ${ago(a.date)}`} · {Math.max(1, Math.round(words / 180))} min de lecture</p>
       {image && <img src={image} alt="" style={{ width: '100%', borderRadius: 18, marginTop: 24, aspectRatio: '16/10', objectFit: 'cover', background: 'var(--grey)' }} />}
       {full === null && [100, 92, 96, 60].map((w, i) => <div key={i} className="pulse" style={{ height: 14, width: `${w}%`, background: '#E3E8F4', borderRadius: 8, marginTop: i ? 12 : 28 }} />)}
