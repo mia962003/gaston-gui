@@ -1,5 +1,4 @@
 import raw from './packs.json'
-import { dayKey } from '../dates'
 import type { Tone } from '../ui/packIcons'
 
 export interface PackWord { fr: string; pos: string; pt: string; en: string }
@@ -26,12 +25,3 @@ export const PACK_LOOK: Record<string, [string, Tone]> = {
   '300-verbes': ['zap', 'purple'], '100-adjectifs': ['sparkle', 'amber'], '100-adverbes': ['gauge', 'teal'],
 }
 export const lookOf = (id: string): [string, Tone] => PACK_LOOK[id] ?? ['folder', 'blue']
-
-const ALL = PACKS.flatMap(p => p.words)
-
-// Same word all day, a new one each day
-export function wordOfTheDay(d = new Date()): PackWord {
-  let h = 0
-  for (const c of dayKey(d)) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return ALL[h % ALL.length]
-}

@@ -4,6 +4,7 @@ const KINDS = {
   blue: ['#DEE7FF', '#19339E', '#BECDFA'],
   new: ['#FDE8EF', '#D6336C', '#F6C4D5'],
   soft: ['#EEF0F6', '#4A5375', '#E5E9F3'],
+  due: ['#FFF1DB', '#A85A00', '#F5D9AA'],
 } as const
 
 // Tags have small square-ish corners so they never look like (pill-shaped) buttons

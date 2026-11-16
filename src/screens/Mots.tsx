@@ -37,7 +37,7 @@ function Empty({ icon, title, text, cta }: { icon: 'panda' | 'search'; title: st
   )
 }
 
-function SearchBar({ q, setQ }: { q: string; setQ: (v: string) => void }) {
+export function SearchBar({ q, setQ }: { q: string; setQ: (v: string) => void }) {
   const [focus, setFocus] = useState(false)
   const on = focus || !!q
   return (
