@@ -95,3 +95,18 @@ export async function fetchNews(): Promise<Article[]> {
 export async function cachedNews(): Promise<Article[] | null> {
   return ((await db.kv.get('newsCache'))?.value as Article[] | undefined) ?? null
 }
+
+// Articles known to open complete: full-text feeds, plus any article that came back whole once
+const FULL = new Set<string>()
+let fullLoaded = false
+export async function loadFullArticles() {
+  if (fullLoaded) return
+  fullLoaded = true
+  for (const l of ((await db.kv.get('fullArticles'))?.value as string[] | undefined) ?? []) FULL.add(l)
+}
+export const isFull = (a: Article) => !!a.body || FULL.has(a.link)
+export async function markFull(link: string) {
+  if (FULL.has(link)) return
+  FULL.add(link)
+  await db.kv.put({ key: 'fullArticles', value: [...FULL].slice(-400) })
+}
