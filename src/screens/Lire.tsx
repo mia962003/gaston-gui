@@ -187,6 +187,19 @@ function FilterPosts({ onApply }: { onApply: () => void }) {
 
 type State = { kind: 'loading' } | { kind: 'empty' } | { kind: 'offline' } | { kind: 'ok'; posts: Post[] }
 
+function Skeleton({ filter }: { filter?: ReactNode }) {
+  const bar = (w: string, h: number, mt: number) => <div className="pulse" style={{ height: h, width: w, marginTop: mt, background: '#E3E8F4', borderRadius: 8 }} />
+  return <>
+    <BarRow left="Chargement…" right={filter} />
+    {[0, 1, 2].map(i => (
+      <Card key={i} style={{ marginTop: i ? 16 : 0, padding: 18 }}>
+        <div className="pulse" style={{ display: 'flex', gap: 12, alignItems: 'center' }}><span style={{ width: 40, height: 40, borderRadius: 999, background: '#E3E8F4' }} /><div style={{ flex: 1 }}>{bar('40%', 12, 0)}{bar('25%', 10, 8)}</div></div>
+        {bar('100%', 12, 18)}{bar('100%', 12, 10)}{bar('60%', 12, 10)}
+      </Card>
+    ))}
+  </>
+}
+
 const POSTS_PAGE = 20
 const NEWS_PAGE = 10
 
@@ -198,6 +211,7 @@ function Posts({ tick, onDone }: { tick: number; onDone: () => void }) {
   const nav = useNav()
   const [state, setState] = useState<State>(memFeed ? { kind: 'ok', posts: memFeed.posts } : { kind: 'loading' })
   const [count, setCount] = useState(POSTS_PAGE)
+  const [refreshing, setRefreshing] = useState(false)
   const load = useCallback(async (force = false) => {
     if (!force && memFeed && Date.now() - memFeed.at < FRESH_MS) { setState({ kind: 'ok', posts: memFeed.posts }); return }
     let lists = await getLists()
@@ -215,21 +229,23 @@ function Posts({ tick, onDone }: { tick: number; onDone: () => void }) {
     }
   }, [])
   useEffect(() => { load() }, [load])
-  useEffect(() => { if (tick) load(true).finally(() => { setCount(POSTS_PAGE); onDone() }) }, [tick]) // eslint-disable-line react-hooks/exhaustive-deps
+  // refresh button: show the loading state, then say how it went
+  useEffect(() => {
+    if (!tick) return
+    const before = new Set((memFeed?.posts ?? []).map(p => p.uri))
+    const at = memFeed?.at
+    setRefreshing(true)
+    Promise.all([load(true), new Promise(r => setTimeout(r, 700))]).finally(() => {
+      setRefreshing(false); setCount(POSTS_PAGE); onDone()
+      if (!memFeed || memFeed.at === at) { nav.toast('Le fil n’a pas pu être actualisé. Vérifie ta connexion.'); return }
+      const n = memFeed.posts.filter(p => !before.has(p.uri)).length
+      nav.toast(n && before.size ? `${n} nouveau${n > 1 ? 'x' : ''} post${n > 1 ? 's' : ''}.` : 'Ton fil est à jour.')
+    })
+  }, [tick]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = () => setState(s => (memFeed && s.kind === 'ok' ? { kind: 'ok', posts: memFeed.posts } : s)); window.addEventListener('gaston:feed', f); return () => window.removeEventListener('gaston:feed', f) }, [])
 
   const filter = ghost('Filtrer', () => nav.openSheet(<FilterPosts onApply={() => { nav.closeSheet(); memFeed = null; setState({ kind: 'loading' }); load(true) }} />))
-  if (state.kind === 'loading') {
-    return <>
-      <BarRow left="Chargement…" right={filter} />
-      {[0, 1, 2].map(i => (
-        <Card key={i} style={{ marginTop: i ? 16 : 0, padding: 18 }}>
-          <div className="pulse" style={{ display: 'flex', gap: 12, alignItems: 'center' }}><span style={{ width: 40, height: 40, borderRadius: 999, background: '#E3E8F4' }} /><div style={{ flex: 1 }}><div style={{ height: 12, width: '40%', background: '#E3E8F4', borderRadius: 8 }} /><div style={{ height: 10, width: '25%', marginTop: 8, background: '#E3E8F4', borderRadius: 8 }} /></div></div>
-          <div className="pulse" style={{ height: 12, marginTop: 18, background: '#E3E8F4', borderRadius: 8 }} /><div className="pulse" style={{ height: 12, marginTop: 10, background: '#E3E8F4', borderRadius: 8 }} /><div className="pulse" style={{ height: 12, width: '60%', marginTop: 10, background: '#E3E8F4', borderRadius: 8 }} />
-        </Card>
-      ))}
-    </>
-  }
+  if (state.kind === 'loading' || refreshing) return <Skeleton filter={filter} />
   if (state.kind === 'empty') return <Empty icon={<Users size={32} />} title="Aucun compte suivi" text="Synchronise les comptes suivis par Mia pour remplir ton fil."
     cta={<Btn icon={RefreshCw} onClick={async () => { setState({ kind: 'loading' }); try { await syncAccounts() } catch { /* offline */ } load(true) }}>Synchroniser</Btn>} />
   if (state.kind === 'offline') return <Empty icon={<WifiOff size={32} />} title="Pas de connexion" text="Les posts arrivent dès que tu es de nouveau en ligne. Tes cartes, elles, marchent sans internet."
@@ -354,6 +370,7 @@ function FilterActus({ prefs, choices, onApply }: { prefs: NewsPrefs; choices: s
 function Actus({ tick, onDone }: { tick: number; onDone: () => void }) {
   const nav = useNav()
   const [count, setCount] = useState(NEWS_PAGE)
+  const [refreshing, setRefreshing] = useState(false)
   const [list, setList] = useState<Article[] | null | 'offline'>(memNews?.list ?? null)
   const [prefs, setPrefs] = useState<NewsPrefs | null>(null)
   const [likes, setLikes] = useState<string[]>([])
@@ -365,8 +382,19 @@ function Actus({ tick, onDone }: { tick: number; onDone: () => void }) {
     catch { const c = await cachedNews(); setList(c?.length ? c : 'offline') }
   }, [])
   useEffect(() => { load() }, [load])
-  useEffect(() => { if (tick) load(true).finally(() => { setCount(NEWS_PAGE); onDone() }) }, [tick]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (list === null || !prefs) return <BarRow left="Chargement…" />
+  useEffect(() => {
+    if (!tick) return
+    const before = new Set((memNews?.list ?? []).map(a => a.id))
+    const at = memNews?.at
+    setRefreshing(true)
+    Promise.all([load(true), new Promise(r => setTimeout(r, 700))]).finally(() => {
+      setRefreshing(false); setCount(NEWS_PAGE); onDone()
+      if (!memNews || memNews.at === at) { nav.toast('Les actus n’ont pas pu être actualisées. Vérifie ta connexion.'); return }
+      const n = memNews.list.filter(a => !before.has(a.id)).length
+      nav.toast(n && before.size ? `${n} nouvel${n > 1 ? 's' : ''} article${n > 1 ? 's' : ''}.` : 'Les actus sont à jour.')
+    })
+  }, [tick]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (list === null || !prefs || refreshing) return <Skeleton />
   if (list === 'offline') return <Empty icon={<WifiOff size={32} />} title="Pas de connexion" text="Les articles arrivent dès que tu es de nouveau en ligne. Tes cartes, elles, marchent sans internet."
     cta={<Btn kind="secondary" icon={RotateCw} onClick={() => { setList(null); load(true) }}>Réessayer</Btn>} />
   const choices = likes.length ? likes : ['Sport', 'Culture', 'Politique', 'Science', 'Tech', 'Économie']

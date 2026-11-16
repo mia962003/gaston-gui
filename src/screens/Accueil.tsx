@@ -93,7 +93,7 @@ export function Accueil() {
         <h2 className="h2" style={{ fontSize: 24, paddingRight: 100 }}>Révision du jour</h2>
         <p style={{ color: 'var(--ink2)', margin: '6px 0 24px', paddingRight: 100 }}>{due} carte{due > 1 ? 's' : ''} · environ {min} min</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Ring pct={pct} /><Btn onClick={() => nav.push('Revision')}>Commencer la révision</Btn>
+          <Ring pct={pct} /><Btn onClick={() => nav.push('Revision')}>{reviewed > 0 ? 'Continuer la révision' : 'Commencer la révision'}</Btn>
         </div>
       </div>
     )

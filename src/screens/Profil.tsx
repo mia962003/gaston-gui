@@ -104,8 +104,8 @@ export function Profil() {
           <Setting title="Sens des cartes" sub="Trouver la traduction du mot français, ou retrouver le mot français.">
             <Chips options={[['from-fr', `FR → ${translationLabel(s.translations, true)}`], ['to-fr', `${translationLabel(s.translations, true)} → FR`]]} value={s.direction} onChange={v => set({ direction: v })} />
           </Setting>
-          <Setting title="Mode de révision" sub="Retourner la carte, ou écrire la réponse.">
-            <Chips options={[['flip', 'Retourner'], ['write', 'Écrire']]} value={s.reviewMode} onChange={v => set({ reviewMode: v })} />
+          <Setting title="Mode de révision" sub="Mélanger : les nouveaux mots se retournent, les autres s’écrivent.">
+            <Chips options={[['flip', 'Retourner'], ['write', 'Écrire'], ['mix', 'Mélanger']]} value={s.reviewMode} onChange={v => set({ reviewMode: v })} />
           </Setting>
           <Setting title="Nouveaux mots par jour" sub="Mots jamais vus ajoutés à ta révision du jour.">
             <Chips options={[[5, '5'], [10, '10'], [20, '20'], [30, '30']]} value={s.minutes} onChange={v => set({ minutes: v as Settings['minutes'] })} />

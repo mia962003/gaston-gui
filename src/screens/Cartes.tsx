@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Ellipsis, FolderInput, FolderMinus, FolderOpen, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
 import { db, addedGastonPacks, type Pack, type Word } from '../db'
+import { dayKey } from '../dates'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Card, CheckBox, RoundBtn, SubHeader, TabHeader } from '../ui/kit'
 import { PackIcon, type Tone } from '../ui/packIcons'
@@ -137,6 +138,7 @@ export function Cartes() {
   const total = useLiveQuery(() => db.words.count(), [])
   const packs = usePacksWithCounts()
   const added = useLiveQuery(addedGastonPacks, [], [] as string[])
+  const started = useLiveQuery(async () => ((await db.days.get(dayKey()))?.reviewed ?? 0) > 0, [], false)
   if (!q || total === undefined) return null
 
   let hero: ReactNode
@@ -149,7 +151,7 @@ export function Cartes() {
         <h2 className="h2" style={{ fontSize: 24 }}>{q.total} carte{q.total > 1 ? 's' : ''} t’attend{q.total > 1 ? 'ent' : ''}</h2>
         <p className="ink2" style={{ marginTop: 4 }}>Environ {min} minute{min > 1 ? 's' : ''}.</p>
         <Stack total={q.total} reviews={q.reviews} news={q.news} />
-        <Btn onClick={() => nav.push('Revision')}>Commencer la révision</Btn>
+        <Btn onClick={() => nav.push('Revision')}>{started ? 'Continuer la révision' : 'Commencer la révision'}</Btn>
       </div>
     )
   } else {

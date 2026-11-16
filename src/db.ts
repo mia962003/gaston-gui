@@ -80,7 +80,7 @@ export interface Settings {
   minutes: 5 | 10 | 20 | 30          // also the number of new words a day
   reminder: { on: boolean; time: string }
   translations: 'both' | 'pt' | 'en'
-  reviewMode: 'flip' | 'write'        // turn the card over, or type the answer
+  reviewMode: 'flip' | 'write' | 'mix' // turn the card over, type the answer, or mix: flip new words, write the ones he already knows
   direction: 'from-fr' | 'to-fr'      // French word -> translation, or translation -> French word
   tolerateTypos: boolean
   rhythm: 'normal' | 'intensive'
@@ -112,7 +112,6 @@ export const db = new GastonDB()
 export async function getSettings(): Promise<Settings> {
   const row = await db.kv.get('settings')
   const s = { ...DEFAULT_SETTINGS, ...(row?.value as Partial<Settings> | undefined) }
-  if ((s.reviewMode as string) === 'mix') s.reviewMode = 'flip' // "Mélanger" was removed
   return s
 }
 

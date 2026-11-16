@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ArrowRight, ArrowUp, CircleAlert, CircleCheck, CircleX, Keyboard, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUp, CircleAlert, CircleCheck, CircleX, Keyboard, RotateCcw, Shuffle, SlidersHorizontal, X } from 'lucide-react'
 import type { Grade } from 'ts-fsrs'
 import { db, saveSettings, translationLabel, useSettings, type Settings, type Word } from '../db'
 import { dayKey } from '../dates'
@@ -103,12 +103,12 @@ function ModeSheet({ onApply }: { onApply: () => void }) {
   if (!s) return null
   const m = mode ?? s.reviewMode, d = dir ?? s.direction, t = tol ?? s.tolerateTypos
   const lang = translationLabel(s.translations)
-  const opt = <V extends string>(on: boolean, set: () => void, Icon: typeof Keyboard, title: string, sub: string, key: V) => (
+  const opt = <V extends string>(on: boolean, set: () => void, Icon: typeof Keyboard, title: string, key: V) => (
     <button key={key} type="button" role="radio" aria-checked={on} onClick={set}
-      style={{ width: '100%', marginTop: 10, borderRadius: 18, padding: 14, display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left', transition: 'background .2s, box-shadow .2s',
+      style={{ width: '100%', marginTop: 8, borderRadius: 16, padding: '10px 14px 10px 10px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', transition: 'background .2s, box-shadow .2s',
         background: on ? 'var(--t50)' : '#fff', boxShadow: on ? 'inset 0 0 0 2px var(--blue)' : 'inset 0 0 0 1px var(--line)' }}>
-      <span style={{ width: 44, height: 44, borderRadius: 12, background: on ? 'var(--t100)' : 'var(--t50)', color: 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none' }}><Icon size={22} /></span>
-      <span style={{ flex: 1 }}><b style={{ display: 'block', fontWeight: 600 }}>{title}</b><span style={{ fontSize: 14, color: 'var(--muted)' }}>{sub}</span></span>
+      <span style={{ width: 36, height: 36, borderRadius: 10, background: on ? 'var(--t100)' : 'var(--t50)', color: 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none' }}><Icon size={20} /></span>
+      <b style={{ flex: 1, fontWeight: 600 }}>{title}</b>
       <RadioDot on={on} />
     </button>
   )
@@ -116,15 +116,16 @@ function ModeSheet({ onApply }: { onApply: () => void }) {
     <SheetFrame title="Comment tu révises ?" footer={<Btn onClick={async () => { await saveSettings({ reviewMode: m, direction: d, tolerateTypos: t }); onApply() }}>Appliquer</Btn>}>
       <h3 style={{ fontSize: 17, fontWeight: 700, marginTop: -8 }}>Sens</h3>
       <div role="radiogroup">
-        {opt(d === 'from-fr', () => setDir('from-fr'), ArrowRight, `Français → ${lang}`, 'Tu vois le mot français, tu trouves sa traduction.', 'from')}
-        {opt(d === 'to-fr', () => setDir('to-fr'), ArrowLeft, `${lang} → Français`, 'Tu vois la traduction, tu retrouves le mot français.', 'to')}
+        {opt(d === 'from-fr', () => setDir('from-fr'), ArrowRight, `Français → ${lang}`, 'from')}
+        {opt(d === 'to-fr', () => setDir('to-fr'), ArrowLeft, `${lang} → Français`, 'to')}
       </div>
-      <h3 style={{ fontSize: 17, fontWeight: 700, marginTop: 24 }}>Mode</h3>
+      <h3 style={{ fontSize: 17, fontWeight: 700, marginTop: 20 }}>Mode</h3>
       <div role="radiogroup">
-        {opt(m === 'flip', () => setMode('flip'), RotateCcw, 'Retourner la carte', 'Tu réponds dans ta tête, puis tu notes.', 'flip')}
-        {opt(m === 'write', () => setMode('write'), Keyboard, 'Écrire la réponse', d === 'to-fr' ? 'Tu écris le mot en français.' : `En ${s.translations === 'en' ? 'anglais' : s.translations === 'pt' ? 'portugais' : 'portugais ou en anglais, au choix'}.`, 'write')}
+        {opt(m === 'flip', () => setMode('flip'), RotateCcw, 'Retourner la carte', 'flip')}
+        {opt(m === 'write', () => setMode('write'), Keyboard, 'Écrire la réponse', 'write')}
+        {opt(m === 'mix', () => setMode('mix'), Shuffle, 'Mélanger', 'mix')}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 20 }}>
         <b style={{ flex: 1, fontWeight: 600 }}>Tolérer les fautes de frappe</b>
         <Switch label="Tolérer les fautes de frappe" on={t} onChange={setTol} />
       </div>
@@ -152,7 +153,8 @@ export function Revision({ packId }: { packId?: string }) {
   const id = queue?.[i]
   const w = useLiveQuery(() => (id ? db.words.get(id) : undefined), [id])
   const pack = useLiveQuery(() => (w?.packId ? db.packs.get(w.packId) : undefined), [w?.packId])
-  const write = settings?.reviewMode === 'write'
+  // Mélanger: new words are turned over, words he has already reviewed are written
+  const write = settings?.reviewMode === 'write' || (settings?.reviewMode === 'mix' && !!w?.srs)
   const reverse = settings?.direction === 'to-fr'
   const now = useMemo(() => new Date(), [id, side])
   const next = useMemo(() => (w && settings ? preview(w, settings.rhythm, now) : null), [w, settings, now])
