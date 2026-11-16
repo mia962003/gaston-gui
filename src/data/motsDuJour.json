@@ -1,0 +1,968 @@
+[
+{
+"fr": "la flemme",
+"pos": "n.f.",
+"pt": "preguiça (de fazer algo)",
+"en": "laziness, not feeling like it",
+"example": "J’ai la flemme de sortir ce soir."
+},
+{
+"fr": "chiner",
+"pos": "v.",
+"pt": "garimpar (em brechós)",
+"en": "to hunt for second-hand bargains",
+"example": "Le dimanche, elle aime chiner aux puces."
+},
+{
+"fr": "bouquiner",
+"pos": "v.",
+"pt": "ler (por prazer)",
+"en": "to read (for fun)",
+"example": "Il bouquine au soleil."
+},
+{
+"fr": "grignoter",
+"pos": "v.",
+"pt": "beliscar, petiscar",
+"en": "to nibble, to snack",
+"example": "J’ai grignoté toute l’après-midi."
+},
+{
+"fr": "flâner",
+"pos": "v.",
+"pt": "perambular, passear sem rumo",
+"en": "to stroll, to wander",
+"example": "On a flâné le long du canal."
+},
+{
+"fr": "râler",
+"pos": "v.",
+"pt": "resmungar",
+"en": "to grumble, to moan",
+"example": "Il râle tout le temps contre la météo."
+},
+{
+"fr": "bouder",
+"pos": "v.",
+"pt": "emburrar, ficar de bico",
+"en": "to sulk",
+"example": "Arrête de bouder, ce n’est pas grave."
+},
+{
+"fr": "se prélasser",
+"pos": "v.",
+"pt": "relaxar, ficar de papo pro ar",
+"en": "to lounge about",
+"example": "Le chat se prélasse sur le canapé."
+},
+{
+"fr": "bricoler",
+"pos": "v.",
+"pt": "fazer pequenos consertos",
+"en": "to tinker, to do DIY",
+"example": "Il bricole dans le garage."
+},
+{
+"fr": "s’éclipser",
+"pos": "v.",
+"pt": "sair de fininho",
+"en": "to slip away",
+"example": "Elle s’est éclipsée avant le dessert."
+},
+{
+"fr": "papoter",
+"pos": "v.",
+"pt": "tagarelar, bater papo",
+"en": "to chat, to natter",
+"example": "On a papoté pendant des heures."
+},
+{
+"fr": "chuchoter",
+"pos": "v.",
+"pt": "cochichar",
+"en": "to whisper",
+"example": "Ils chuchotent au fond de la classe."
+},
+{
+"fr": "le coup de foudre",
+"pos": "loc.",
+"pt": "amor à primeira vista",
+"en": "love at first sight",
+"example": "Pour Lisbonne, ça a été le coup de foudre."
+},
+{
+"fr": "la grasse matinée",
+"pos": "loc.",
+"pt": "dormir até tarde",
+"en": "a lie-in",
+"example": "Dimanche, grasse matinée obligatoire."
+},
+{
+"fr": "le casse-tête",
+"pos": "n.m.",
+"pt": "quebra-cabeça, dor de cabeça",
+"en": "puzzle, headache (problem)",
+"example": "Trouver un appart à Paris, c’est un casse-tête."
+},
+{
+"fr": "le bouchon",
+"pos": "n.m.",
+"pt": "engarrafamento",
+"en": "traffic jam",
+"example": "Il y a des bouchons sur le périphérique."
+},
+{
+"fr": "le dépaysement",
+"pos": "n.m.",
+"pt": "sensação de mudar de ares",
+"en": "change of scenery",
+"example": "Ce voyage, quel dépaysement !"
+},
+{
+"fr": "le ras-le-bol",
+"pos": "n.m.",
+"pt": "saco cheio",
+"en": "being fed up",
+"example": "Il y a un vrai ras-le-bol général."
+},
+{
+"fr": "l’esprit de l’escalier",
+"pos": "loc.",
+"pt": "a resposta que só vem depois",
+"en": "thinking of the perfect reply too late",
+"example": "J’ai encore eu l’esprit de l’escalier."
+},
+{
+"fr": "le système D",
+"pos": "loc.",
+"pt": "o jeitinho",
+"en": "making do, resourcefulness",
+"example": "Sans outils, on a fait système D."
+},
+{
+"fr": "la débrouillardise",
+"pos": "n.f.",
+"pt": "desenvoltura, jeitinho",
+"en": "resourcefulness",
+"example": "Elle a une sacrée débrouillardise."
+},
+{
+"fr": "la bise",
+"pos": "n.f.",
+"pt": "beijinho no rosto",
+"en": "cheek kiss (greeting)",
+"example": "On se fait la bise ?"
+},
+{
+"fr": "l’apéro",
+"pos": "n.m.",
+"pt": "aperitivo, happy hour",
+"en": "pre-dinner drinks",
+"example": "On se fait un apéro ce soir ?"
+},
+{
+"fr": "la gueule de bois",
+"pos": "loc.",
+"pt": "ressaca",
+"en": "hangover",
+"example": "Il a une sacrée gueule de bois."
+},
+{
+"fr": "poser un lapin",
+"pos": "loc.",
+"pt": "dar um bolo",
+"en": "to stand someone up",
+"example": "Il m’a posé un lapin hier soir."
+},
+{
+"fr": "tomber dans les pommes",
+"pos": "loc.",
+"pt": "desmaiar",
+"en": "to faint",
+"example": "Avec la chaleur, elle est tombée dans les pommes."
+},
+{
+"fr": "avoir un coup de barre",
+"pos": "loc.",
+"pt": "bater um cansaço",
+"en": "to suddenly feel exhausted",
+"example": "Après le déjeuner, j’ai un coup de barre."
+},
+{
+"fr": "coûter les yeux de la tête",
+"pos": "loc.",
+"pt": "custar os olhos da cara",
+"en": "to cost an arm and a leg",
+"example": "Ce concert coûte les yeux de la tête."
+},
+{
+"fr": "il pleut des cordes",
+"pos": "loc.",
+"pt": "está chovendo canivetes",
+"en": "it’s pouring",
+"example": "Prends un parapluie, il pleut des cordes."
+},
+{
+"fr": "avoir la pêche",
+"pos": "loc.",
+"pt": "estar com tudo, cheio de energia",
+"en": "to be full of beans",
+"example": "Ce matin, j’ai la pêche !"
+},
+{
+"fr": "ça me saoule",
+"pos": "loc.",
+"pt": "isso me cansa, me irrita",
+"en": "it’s getting on my nerves",
+"example": "Ces bouchons, ça me saoule."
+},
+{
+"fr": "kiffer",
+"pos": "v.",
+"pt": "curtir",
+"en": "to love, to be into",
+"example": "Je kiffe trop cette chanson."
+},
+{
+"fr": "galérer",
+"pos": "v.",
+"pt": "ralar, passar perrengue",
+"en": "to struggle",
+"example": "J’ai galéré pour trouver la gare."
+},
+{
+"fr": "la galère",
+"pos": "n.f.",
+"pt": "perrengue",
+"en": "hassle, nightmare",
+"example": "Le RER à 8 h, c’est la galère."
+},
+{
+"fr": "le pote",
+"pos": "n.m.",
+"pt": "chapa, parceiro",
+"en": "mate, buddy",
+"example": "Je sors avec des potes."
+},
+{
+"fr": "la bagnole",
+"pos": "n.f.",
+"pt": "carro (informal)",
+"en": "car (slang)",
+"example": "Sa bagnole est tombée en panne."
+},
+{
+"fr": "crevé",
+"pos": "adj.",
+"pt": "morto de cansaço",
+"en": "exhausted, beat",
+"example": "Je suis crevé, je vais me coucher."
+},
+{
+"fr": "chelou",
+"pos": "adj.",
+"pt": "esquisito, estranho",
+"en": "weird (slang)",
+"example": "Ce mec est un peu chelou."
+},
+{
+"fr": "relou",
+"pos": "adj.",
+"pt": "chato, pesado",
+"en": "annoying (slang)",
+"example": "Il est relou avec ses questions."
+},
+{
+"fr": "ouf",
+"pos": "adj.",
+"pt": "louco, inacreditável",
+"en": "crazy, insane (slang)",
+"example": "Le concert était ouf !"
+},
+{
+"fr": "vachement",
+"pos": "adv.",
+"pt": "muito, pra caramba",
+"en": "really, very (informal)",
+"example": "C’est vachement bien."
+},
+{
+"fr": "carrément",
+"pos": "adv.",
+"pt": "totalmente, com certeza",
+"en": "totally, absolutely",
+"example": "Tu viens ? Carrément !"
+},
+{
+"fr": "du coup",
+"pos": "loc.",
+"pt": "então, por isso",
+"en": "so, as a result",
+"example": "Il pleuvait, du coup on est restés."
+},
+{
+"fr": "bref",
+"pos": "adv.",
+"pt": "enfim, resumindo",
+"en": "anyway, in short",
+"example": "Bref, on a raté le train."
+},
+{
+"fr": "en revanche",
+"pos": "loc.",
+"pt": "por outro lado",
+"en": "on the other hand",
+"example": "Il est sympa ; en revanche, il est toujours en retard."
+},
+{
+"fr": "à l’improviste",
+"pos": "loc.",
+"pt": "de surpresa, sem avisar",
+"en": "unexpectedly, unannounced",
+"example": "Ils sont passés à l’improviste."
+},
+{
+"fr": "en catimini",
+"pos": "loc.",
+"pt": "às escondidas",
+"en": "on the sly",
+"example": "Il est parti en catimini."
+},
+{
+"fr": "à la bonne franquette",
+"pos": "loc.",
+"pt": "sem cerimônia",
+"en": "informally, no fuss",
+"example": "On mange à la bonne franquette."
+},
+{
+"fr": "le fou rire",
+"pos": "n.m.",
+"pt": "ataque de riso",
+"en": "fit of giggles",
+"example": "On a eu un fou rire en plein cours."
+},
+{
+"fr": "éphémère",
+"pos": "adj.",
+"pt": "efêmero, passageiro",
+"en": "fleeting, short-lived",
+"example": "Une expo éphémère dans un vieux garage."
+},
+{
+"fr": "désinvolte",
+"pos": "adj.",
+"pt": "descontraído demais, displicente",
+"en": "offhand, casual",
+"example": "Il a répondu d’un ton désinvolte."
+},
+{
+"fr": "pétillant",
+"pos": "adj.",
+"pt": "borbulhante, vivaz",
+"en": "sparkling, bubbly",
+"example": "Une eau pétillante, s’il vous plaît."
+},
+{
+"fr": "farfelu",
+"pos": "adj.",
+"pt": "maluco, excêntrico",
+"en": "wacky, far-fetched",
+"example": "Il a toujours des idées farfelues."
+},
+{
+"fr": "frileux",
+"pos": "adj.",
+"pt": "friorento",
+"en": "sensitive to the cold",
+"example": "Je suis très frileux, je mets deux pulls."
+},
+{
+"fr": "têtu",
+"pos": "adj.",
+"pt": "teimoso",
+"en": "stubborn",
+"example": "Elle est têtue comme une mule."
+},
+{
+"fr": "bavard",
+"pos": "adj.",
+"pt": "tagarela",
+"en": "chatty, talkative",
+"example": "Mon voisin est très bavard."
+},
+{
+"fr": "gourmand",
+"pos": "adj.",
+"pt": "guloso",
+"en": "fond of food, sweet-toothed",
+"example": "Je suis gourmand, je prends deux desserts."
+},
+{
+"fr": "douillet",
+"pos": "adj.",
+"pt": "aconchegante; manhoso",
+"en": "cosy; soft (about pain)",
+"example": "Un petit appart douillet."
+},
+{
+"fr": "une averse",
+"pos": "n.f.",
+"pt": "pancada de chuva",
+"en": "sudden shower",
+"example": "On s’est pris une averse en rentrant."
+},
+{
+"fr": "la canicule",
+"pos": "n.f.",
+"pt": "onda de calor",
+"en": "heatwave",
+"example": "Pendant la canicule, on dort mal."
+},
+{
+"fr": "le verglas",
+"pos": "n.m.",
+"pt": "gelo na pista",
+"en": "black ice",
+"example": "Attention au verglas ce matin."
+},
+{
+"fr": "une flaque",
+"pos": "n.f.",
+"pt": "poça",
+"en": "puddle",
+"example": "Il a sauté dans toutes les flaques."
+},
+{
+"fr": "le coquelicot",
+"pos": "n.m.",
+"pt": "papoula",
+"en": "poppy",
+"example": "Un champ plein de coquelicots."
+},
+{
+"fr": "la luciole",
+"pos": "n.f.",
+"pt": "vaga-lume",
+"en": "firefly",
+"example": "Des lucioles dans le jardin, le soir."
+},
+{
+"fr": "le crépuscule",
+"pos": "n.m.",
+"pt": "crepúsculo",
+"en": "dusk",
+"example": "On est rentrés au crépuscule."
+},
+{
+"fr": "la brocante",
+"pos": "n.f.",
+"pt": "feira de antiguidades",
+"en": "flea market, antiques fair",
+"example": "J’ai trouvé cette lampe à une brocante."
+},
+{
+"fr": "le vide-grenier",
+"pos": "n.m.",
+"pt": "bazar de garagem",
+"en": "yard sale, car-boot sale",
+"example": "Il y a un vide-grenier dans le quartier."
+},
+{
+"fr": "le covoiturage",
+"pos": "n.m.",
+"pt": "carona compartilhada",
+"en": "carpooling",
+"example": "On y va en covoiturage."
+},
+{
+"fr": "la trottinette",
+"pos": "n.f.",
+"pt": "patinete",
+"en": "scooter",
+"example": "Elle va au bureau en trottinette."
+},
+{
+"fr": "le texto",
+"pos": "n.m.",
+"pt": "mensagem de texto",
+"en": "text message",
+"example": "Envoie-moi un texto en arrivant."
+},
+{
+"fr": "le pourboire",
+"pos": "n.m.",
+"pt": "gorjeta",
+"en": "tip",
+"example": "On a laissé un petit pourboire."
+},
+{
+"fr": "le tire-bouchon",
+"pos": "n.m.",
+"pt": "saca-rolhas",
+"en": "corkscrew",
+"example": "Quelqu’un a un tire-bouchon ?"
+},
+{
+"fr": "le quiproquo",
+"pos": "n.m.",
+"pt": "mal-entendido, confusão",
+"en": "mix-up, misunderstanding",
+"example": "Tout le film repose sur un quiproquo."
+},
+{
+"fr": "la pagaille",
+"pos": "n.f.",
+"pt": "bagunça, caos",
+"en": "mess, chaos",
+"example": "Après la grève, c’était la pagaille."
+},
+{
+"fr": "le bazar",
+"pos": "n.m.",
+"pt": "bagunça, tralha",
+"en": "mess, clutter",
+"example": "Range un peu ce bazar !"
+},
+{
+"fr": "le truc",
+"pos": "n.m.",
+"pt": "troço, coisa",
+"en": "thing, thingy",
+"example": "C’est quoi, ce truc ?"
+},
+{
+"fr": "le machin",
+"pos": "n.m.",
+"pt": "treco",
+"en": "whatsit",
+"example": "Passe-moi le machin, là."
+},
+{
+"fr": "une astuce",
+"pos": "n.f.",
+"pt": "truque, dica",
+"en": "trick, tip",
+"example": "J’ai une astuce pour éplucher l’ail."
+},
+{
+"fr": "une aubaine",
+"pos": "n.f.",
+"pt": "pechincha, oportunidade",
+"en": "godsend, bargain",
+"example": "À ce prix-là, c’est une aubaine."
+},
+{
+"fr": "un coup de main",
+"pos": "loc.",
+"pt": "uma mão, uma ajuda",
+"en": "a helping hand",
+"example": "Tu peux me donner un coup de main ?"
+},
+{
+"fr": "le bouche-à-oreille",
+"pos": "n.m.",
+"pt": "boca a boca",
+"en": "word of mouth",
+"example": "Ce resto marche au bouche-à-oreille."
+},
+{
+"fr": "le clin d’œil",
+"pos": "n.m.",
+"pt": "piscadela; referência",
+"en": "wink; nod (reference)",
+"example": "Le film fait un clin d’œil aux années 80."
+},
+{
+"fr": "dépanner",
+"pos": "v.",
+"pt": "quebrar um galho",
+"en": "to help out, to fix",
+"example": "Tu peux me dépanner de dix euros ?"
+},
+{
+"fr": "se faufiler",
+"pos": "v.",
+"pt": "esgueirar-se",
+"en": "to squeeze through",
+"example": "Il s’est faufilé jusqu’au premier rang."
+},
+{
+"fr": "trinquer",
+"pos": "v.",
+"pt": "brindar",
+"en": "to clink glasses",
+"example": "On trinque à ta réussite !"
+},
+{
+"fr": "se régaler",
+"pos": "v.",
+"pt": "deliciar-se",
+"en": "to really enjoy (a meal, a moment)",
+"example": "On s’est régalés, merci !"
+},
+{
+"fr": "s’empiffrer",
+"pos": "v.",
+"pt": "empanturrar-se",
+"en": "to stuff oneself",
+"example": "On s’est empiffrés de crêpes."
+},
+{
+"fr": "bâiller",
+"pos": "v.",
+"pt": "bocejar",
+"en": "to yawn",
+"example": "Il n’arrête pas de bâiller."
+},
+{
+"fr": "sangloter",
+"pos": "v.",
+"pt": "soluçar (de choro)",
+"en": "to sob",
+"example": "L’enfant sanglotait dans un coin."
+},
+{
+"fr": "fredonner",
+"pos": "v.",
+"pt": "cantarolar",
+"en": "to hum",
+"example": "Elle fredonne en cuisinant."
+},
+{
+"fr": "trébucher",
+"pos": "v.",
+"pt": "tropeçar",
+"en": "to trip, to stumble",
+"example": "J’ai trébuché sur le trottoir."
+},
+{
+"fr": "se vautrer",
+"pos": "v.",
+"pt": "esparramar-se; levar um tombo",
+"en": "to sprawl; to wipe out",
+"example": "Il s’est vautré dans le canapé."
+},
+{
+"fr": "zapper",
+"pos": "v.",
+"pt": "esquecer; mudar de canal",
+"en": "to forget; to channel-hop",
+"example": "J’ai complètement zappé ton anniversaire."
+},
+{
+"fr": "squatter",
+"pos": "v.",
+"pt": "ocupar (a casa de alguém)",
+"en": "to crash at someone’s place",
+"example": "Je squatte chez un pote ce week-end."
+},
+{
+"fr": "s’éterniser",
+"pos": "v.",
+"pt": "demorar demais, se arrastar",
+"en": "to drag on",
+"example": "La réunion s’est éternisée."
+},
+{
+"fr": "rabâcher",
+"pos": "v.",
+"pt": "repetir sem parar",
+"en": "to harp on",
+"example": "Il rabâche toujours la même histoire."
+},
+{
+"fr": "chipoter",
+"pos": "v.",
+"pt": "ser enjoado (para comer); implicar",
+"en": "to pick at food; to quibble",
+"example": "Ne chipote pas, mange tes légumes."
+},
+{
+"fr": "tergiverser",
+"pos": "v.",
+"pt": "enrolar, hesitar",
+"en": "to beat about the bush",
+"example": "Arrête de tergiverser et décide-toi."
+},
+{
+"fr": "épater",
+"pos": "v.",
+"pt": "impressionar",
+"en": "to wow, to impress",
+"example": "Il a épaté tout le monde avec son gâteau."
+},
+{
+"fr": "être aux anges",
+"pos": "loc.",
+"pt": "estar nas nuvens",
+"en": "to be over the moon",
+"example": "Depuis la naissance, ils sont aux anges."
+},
+{
+"fr": "avoir un poil dans la main",
+"pos": "loc.",
+"pt": "ser preguiçoso",
+"en": "to be bone idle",
+"example": "Lui, il a un poil dans la main."
+},
+{
+"fr": "mettre les pieds dans le plat",
+"pos": "loc.",
+"pt": "falar o que não devia",
+"en": "to put one’s foot in it",
+"example": "Il a mis les pieds dans le plat au dîner."
+},
+{
+"fr": "casser les pieds",
+"pos": "loc.",
+"pt": "encher o saco",
+"en": "to get on someone’s nerves",
+"example": "Tu me casses les pieds !"
+},
+{
+"fr": "ne pas être dans son assiette",
+"pos": "loc.",
+"pt": "não estar nos seus dias",
+"en": "to feel off",
+"example": "Je ne suis pas dans mon assiette aujourd’hui."
+},
+{
+"fr": "avoir la chair de poule",
+"pos": "loc.",
+"pt": "ficar arrepiado",
+"en": "to have goosebumps",
+"example": "Cette chanson me donne la chair de poule."
+},
+{
+"fr": "se creuser la tête",
+"pos": "loc.",
+"pt": "quebrar a cabeça",
+"en": "to rack one’s brains",
+"example": "Je me creuse la tête pour trouver un cadeau."
+},
+{
+"fr": "le bouquin",
+"pos": "n.m.",
+"pt": "livro (informal)",
+"en": "book (informal)",
+"example": "Tu me prêtes ton bouquin ?"
+},
+{
+"fr": "la bouffe",
+"pos": "n.f.",
+"pt": "rango, comida",
+"en": "food, grub",
+"example": "La bouffe était super bonne."
+},
+{
+"fr": "le resto",
+"pos": "n.m.",
+"pt": "restaurante (informal)",
+"en": "restaurant (informal)",
+"example": "On se fait un resto ?"
+},
+{
+"fr": "le plaid",
+"pos": "n.m.",
+"pt": "manta",
+"en": "throw blanket",
+"example": "Un plaid, un thé, un film."
+},
+{
+"fr": "dénicher",
+"pos": "v.",
+"pt": "garimpar, descobrir",
+"en": "to unearth, to find",
+"example": "J’ai déniché un petit café génial."
+},
+{
+"fr": "s’emballer",
+"pos": "v.",
+"pt": "empolgar-se demais",
+"en": "to get carried away",
+"example": "Ne t’emballe pas, rien n’est sûr."
+},
+{
+"fr": "le pépin",
+"pos": "n.m.",
+"pt": "imprevisto; caroço",
+"en": "snag, hitch; pip",
+"example": "On a eu un petit pépin avec la voiture."
+},
+{
+"fr": "le hic",
+"pos": "n.m.",
+"pt": "o problema, o porém",
+"en": "the catch",
+"example": "Le hic, c’est que c’est fermé le lundi."
+},
+{
+"fr": "nickel",
+"pos": "adj.",
+"pt": "impecável",
+"en": "spotless, perfect",
+"example": "La cuisine est nickel."
+},
+{
+"fr": "le coup de cœur",
+"pos": "loc.",
+"pt": "paixão à primeira vista (por algo)",
+"en": "instant favourite",
+"example": "Ce livre, c’est mon coup de cœur."
+},
+{
+"fr": "faire la tête",
+"pos": "loc.",
+"pt": "ficar de cara feia",
+"en": "to sulk",
+"example": "Pourquoi tu fais la tête ?"
+},
+{
+"fr": "avoir du pain sur la planche",
+"pos": "loc.",
+"pt": "ter muito trabalho pela frente",
+"en": "to have a lot on one’s plate",
+"example": "On a du pain sur la planche."
+},
+{
+"fr": "le bled",
+"pos": "n.m.",
+"pt": "fim de mundo, cidadezinha",
+"en": "small remote town",
+"example": "Il habite dans un petit bled."
+},
+{
+"fr": "la teuf",
+"pos": "n.f.",
+"pt": "festa (gíria)",
+"en": "party (slang)",
+"example": "Grosse teuf chez Léa samedi."
+},
+{
+"fr": "le taf",
+"pos": "n.m.",
+"pt": "trampo (gíria)",
+"en": "job, work (slang)",
+"example": "Je suis encore au taf."
+},
+{
+"fr": "la clope",
+"pos": "n.f.",
+"pt": "cigarro (gíria)",
+"en": "cigarette (slang)",
+"example": "Il sort fumer une clope."
+},
+{
+"fr": "le fric",
+"pos": "n.m.",
+"pt": "grana",
+"en": "money, cash",
+"example": "Je n’ai plus de fric."
+},
+{
+"fr": "mater",
+"pos": "v.",
+"pt": "ficar olhando; assistir",
+"en": "to check out, to watch",
+"example": "On mate une série ce soir ?"
+},
+{
+"fr": "piger",
+"pos": "v.",
+"pt": "sacar, entender",
+"en": "to get it",
+"example": "Je n’ai rien pigé."
+},
+{
+"fr": "filer",
+"pos": "v.",
+"pt": "dar; sair correndo",
+"en": "to give; to dash off",
+"example": "Je file, je suis en retard !"
+},
+{
+"fr": "se pointer",
+"pos": "v.",
+"pt": "aparecer, chegar",
+"en": "to show up",
+"example": "Il s’est pointé à minuit."
+},
+{
+"fr": "la bougeotte",
+"pos": "n.f.",
+"pt": "bicho-carpinteiro",
+"en": "itchy feet",
+"example": "Elle a la bougeotte, elle veut voyager."
+},
+{
+"fr": "la panne d’oreiller",
+"pos": "loc.",
+"pt": "perder a hora (dormindo)",
+"en": "oversleeping",
+"example": "Désolé, panne d’oreiller !"
+},
+{
+"fr": "le tuto",
+"pos": "n.m.",
+"pt": "tutorial",
+"en": "tutorial (video)",
+"example": "J’ai appris avec un tuto sur YouTube."
+},
+{
+"fr": "le spoiler",
+"pos": "n.m.",
+"pt": "spoiler",
+"en": "spoiler",
+"example": "Pas de spoiler, je n’ai pas fini la série !"
+},
+{
+"fr": "la pépite",
+"pos": "n.f.",
+"pt": "pepita; joia (algo ótimo)",
+"en": "nugget; gem",
+"example": "Ce petit resto, c’est une pépite."
+},
+{
+"fr": "bluffant",
+"pos": "adj.",
+"pt": "impressionante",
+"en": "stunning, mind-blowing",
+"example": "Le résultat est bluffant."
+},
+{
+"fr": "saugrenu",
+"pos": "adj.",
+"pt": "absurdo, estapafúrdio",
+"en": "bizarre, preposterous",
+"example": "Quelle idée saugrenue !"
+},
+{
+"fr": "cocasse",
+"pos": "adj.",
+"pt": "cômico, engraçado",
+"en": "comical",
+"example": "Une situation assez cocasse."
+},
+{
+"fr": "dingue",
+"pos": "adj.",
+"pt": "louco, incrível",
+"en": "crazy, amazing",
+"example": "C’est dingue, cette histoire."
+},
+{
+"fr": "mignon",
+"pos": "adj.",
+"pt": "fofo",
+"en": "cute",
+"example": "Ton chien est trop mignon."
+},
+{
+"fr": "chiant",
+"pos": "adj.",
+"pt": "chato pra caramba",
+"en": "boring, a pain (rude)",
+"example": "Ce film est chiant."
+}
+]

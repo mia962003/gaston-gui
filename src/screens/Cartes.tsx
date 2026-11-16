@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Ellipsis, FolderInput, FolderMinus, FolderOpen, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
-import { db, addedGastonPacks, type Pack, type Word } from '../db'
+import { db, addedGastonPacks, norm, type Pack, type Word } from '../db'
 import { dayKey } from '../dates'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Card, CheckBox, RevealHeader, RoundBtn, SubHeader, TabHeader } from '../ui/kit'
@@ -11,6 +11,7 @@ import { Tag } from '../ui/Tag'
 import { BOOSTS, THEME_PACKS, gastonPack, lookOf } from '../data/packs'
 import { addGastonPack, deletePack, moveWords, removeGastonPack } from '../packActions'
 import { useQueue } from '../queue'
+import { SearchBar } from './Mots'
 import { ChoosePack, CreatePack, FicheMot, motsLabel, usePacksWithCounts } from '../sheets/WordSheets'
 
 const AMBER = '#B86A12'
@@ -231,6 +232,13 @@ export function TousLesPacks() {
 
 /* ---------- Mon pack ---------- */
 
+// Nouveau: never reviewed. À revoir: due today.
+function stateTag(w: Word) {
+  if (!w.srs) return <Tag kind="new">Nouveau</Tag>
+  if (w.due <= Date.now()) return <Tag kind="due">À revoir</Tag>
+  return null
+}
+
 function WordLine({ w, first, check, onClick, tag }: { w: Word; first: boolean; check?: boolean; onClick: () => void; tag?: ReactNode }) {
   return (
     <button type="button" onClick={onClick} role={check === undefined ? undefined : 'checkbox'} aria-checked={check}
@@ -294,9 +302,12 @@ export function MonPack({ packId }: { packId: string }) {
   const nav = useNav()
   const pack = useLiveQuery(() => db.packs.get(packId), [packId])
   const words = useLiveQuery(() => db.words.where('packId').equals(packId).reverse().sortBy('createdAt'), [packId])
+  const [q, setQ] = useState('')
   const added = useLiveQuery(addedGastonPacks, [], [] as string[])
   const [sel, setSel] = useState<number[] | null>(null)
   if (!pack || !words) return null
+  const nq = norm(q)
+  const shown = nq ? words.filter(w => norm(`${w.fr} ${w.pt} ${w.en}`).includes(nq)) : words
   const now = Date.now()
   const due = words.filter(w => w.srs && w.due <= now).length
   const boost = BOOSTS.find(b => b.into === pack.id && !added.includes(b.id))
@@ -383,9 +394,12 @@ export function MonPack({ packId }: { packId: string }) {
         <h2 className="h2" style={{ fontSize: 18 }}>{motsLabel(words.length)}</h2>
         <button type="button" onClick={() => setSel([])} style={{ fontSize: 15, fontWeight: 600, color: 'var(--navy)' }}>Sélectionner</button>
       </div>
-      <Card style={{ padding: '4px 18px', marginTop: 12 }}>
-        {words.map((w, i) => <WordLine key={w.id} w={w} first={i === 0} onClick={() => nav.openSheet(<FicheMot id={w.id!} />)} />)}
-      </Card>
+      {words.length > 20 && <div style={{ marginTop: 12 }}><SearchBar q={q} setQ={setQ} /></div>}
+      {shown.length > 0
+        ? <Card style={{ padding: '4px 18px', marginTop: 12 }}>
+            {shown.map((w, i) => <WordLine key={w.id} w={w} first={i === 0} tag={stateTag(w)} onClick={() => nav.openSheet(<FicheMot id={w.id!} />)} />)}
+          </Card>
+        : <p className="muted" style={{ textAlign: 'center', marginTop: 24 }}>Aucun mot de ce pack ne correspond.</p>}
     </main>
   )
 }

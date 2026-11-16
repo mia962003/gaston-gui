@@ -6,7 +6,7 @@ import { Btn, Card, Pos, SpeakBtn, StreakCard, TabHeader, Translations } from '.
 import { db, defaultPackFor } from '../db'
 import { dayKey, dayMonth, greeting, streak, weekDone, weekIndex } from '../dates'
 import { SheetFrame, useNav } from '../nav'
-import { wordOfTheDay } from '../data/packs'
+import { useWordOfTheDay } from '../motDuJour'
 import { PandaCard } from '../ui/PandaCard'
 import { useQueue } from '../queue'
 
@@ -43,8 +43,8 @@ export function Accueil() {
   const total = useLiveQuery(() => db.words.count(), [])
   const q = useQueue()
   const days = useLiveQuery(() => db.days.toArray(), [])
-  const motDuJour = wordOfTheDay()
-  const savedWord = useLiveQuery(async () => (await db.words.where('fr').equals(motDuJour.fr).first()) ?? null, [motDuJour.fr])
+  const motDuJour = useWordOfTheDay()
+  const savedWord = useLiveQuery(async () => motDuJour ? (await db.words.where('fr').equals(motDuJour.fr).first()) ?? null : null, [motDuJour?.fr])
   const [justAdded, setJustAdded] = useState(false)
   // Keep the mot du jour card exactly where it is on screen when the cards above change size
   const anchor = useRef<HTMLDivElement>(null)
@@ -75,6 +75,7 @@ export function Accueil() {
       return
     }
     setJustAdded(true)
+    if (!motDuJour) return
     await db.words.add({ ...motDuJour, packId: defaultPackFor(motDuJour.pos), source: 'jour', createdAt: Date.now(), due: 0 })
     nav.toast('Ce mot a été ajouté à tes cartes.')
   }
@@ -112,7 +113,7 @@ export function Accueil() {
         <b style={{ flex: 1, fontWeight: 600 }}>Chercher un nouveau mot</b>
         <span style={{ width: 36, height: 36, borderRadius: 999, background: 'var(--navy)', color: '#fff', display: 'grid', placeItems: 'center' }}><ArrowRight size={18} /></span>
       </button>
-      <div ref={anchor}><Card style={{ marginTop: 16 }}>
+      {motDuJour && <div ref={anchor}><Card style={{ marginTop: 16 }}>
         <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)', marginBottom: 2 }}>Le mot du jour</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <div className="title" style={{ fontSize: 30, lineHeight: 1.15, color: 'var(--blue)' }}>{motDuJour.fr}</div>
@@ -127,7 +128,7 @@ export function Accueil() {
             ? <><span key="ok" className={justAdded ? 'pop' : undefined} style={{ display: 'grid' }}><Check size={20} strokeWidth={2.5} /></span>Ajouté à mes cartes</>
             : <><Plus size={20} />Ajouter à mes cartes</>}
         </button>
-      </Card></div>
+      </Card></div>}
     </main>
   )
 }
