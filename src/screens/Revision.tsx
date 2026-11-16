@@ -14,7 +14,6 @@ import { todayQueue } from '../queue'
 const P = 'perspective(1400px)'
 const CARD_SHADOW = '0 8px 24px rgba(25,51,158,.1)'
 const LIFT_SHADOW = '0 24px 48px rgba(25,51,158,.22)'
-const PRACTICE_SIZE = 20
 const MAX_REPEATS = 3
 
 export interface SessionResult { counts: Record<number, number>; practice: boolean; finishedDay: boolean; packId?: string }
@@ -30,14 +29,18 @@ function alternatePacks(words: Word[]): Word[] {
 
 // Builds today's cards: due reviews first, then new words up to the daily limit,
 // alternating between packs inside each group.
-// Practising a pack takes up to 20 of its words and changes nothing in the schedule.
+// Reviewing one pack takes all its words: due ones first, then new ones, then the rest
+// (reviewed early). Answers count like in the daily review.
 async function buildSession(packId?: string): Promise<number[]> {
   const words = await db.words.toArray()
-  if (packId) {
-    const pool = words.filter(w => w.packId === packId).sort(() => Math.random() - .5)
-    return pool.slice(0, PRACTICE_SIZE).map(w => w.id!)
-  }
   const now = Date.now()
+  if (packId) {
+    const pool = words.filter(w => w.packId === packId)
+    const due = pool.filter(w => w.srs && w.due <= now).sort((a, b) => a.due - b.due)
+    const fresh = pool.filter(w => !w.srs).sort((a, b) => b.createdAt - a.createdAt)
+    const later = pool.filter(w => w.srs && w.due > now).sort((a, b) => a.due - b.due)
+    return [...due, ...fresh, ...later].map(w => w.id!)
+  }
   const q = await todayQueue()
   const reviews = alternatePacks(words.filter(w => w.srs && w.due <= now).sort((a, b) => a.due - b.due))
   const fresh = alternatePacks(words.filter(w => !w.srs).sort((a, b) => b.createdAt - a.createdAt)).slice(0, q.newLeft)
@@ -148,7 +151,7 @@ function ModeSheet({ onApply }: { onApply: () => void }) {
 export function Revision({ packId }: { packId?: string }) {
   const nav = useNav()
   const settings = useSettings()
-  const practice = !!packId
+  const practice = !!packId // a single pack: same scheduling, ends back on the pack
   const [queue, setQueue] = useState<number[] | null>(null)
   const [i, setI] = useState(0)
   const [side, setSide] = useState<'front' | 'back'>('front')
@@ -210,7 +213,7 @@ export function Revision({ packId }: { packId?: string }) {
     counts.current[g]++
     let q = queue
     const card = next[g]
-    if (!practice) {
+    {
       const wasNew = !w.srs
       await db.transaction('rw', db.words, db.days, async () => {
         await db.words.update(w.id!, { srs: card, due: card.due.getTime() })
@@ -224,13 +227,10 @@ export function Revision({ packId }: { packId?: string }) {
         repeats.current[w.id!] = r + 1
         q = [...queue, w.id!]; setQueue(q)
       }
-    } else if (g === 1 && (repeats.current[w.id!] ?? 0) < MAX_REPEATS) {
-      repeats.current[w.id!] = (repeats.current[w.id!] ?? 0) + 1
-      q = [...queue, w.id!]; setQueue(q)
     }
     if (i + 1 >= q.length) {
       let finishedDay = false
-      if (!practice) {
+      {
         const left = await todayQueue()
         const k = dayKey()
         const d = await db.days.get(k)
@@ -246,7 +246,7 @@ export function Revision({ packId }: { packId?: string }) {
   }
 
   const quit = async () => {
-    if (!practice) {
+    {
       // a session stopped halfway still counts as done if nothing is left for today
       const left = await todayQueue(); const d = await db.days.get(dayKey())
       if (left.total === 0 && d && !d.done) { await db.days.put({ ...d, done: true }); reminderDone() }
@@ -302,7 +302,7 @@ export function Revision({ packId }: { packId?: string }) {
           <button key={r.grade} type="button" onClick={() => (write ? setPicked(r.grade) : rate(r.grade))}
             style={{ background: '#fff', borderRadius: 16, boxShadow: on ? `inset 0 0 0 2px ${r.color}` : 'inset 0 0 0 1px var(--line)', padding: '12px 4px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, transition: 'box-shadow .2s, transform .15s' }}>
             <b style={{ color: r.color, fontSize: 15 }}>{r.label}</b>
-            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{practice ? 'libre' : interval(now, next[r.grade].due)}</span>
+            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{interval(now, next[r.grade].due)}</span>
           </button>
         )
       })}

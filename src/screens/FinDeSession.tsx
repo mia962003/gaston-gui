@@ -21,7 +21,7 @@ export function FinDeSession({ res }: { res: SessionResult }) {
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'center' }}>
         <img className="an-drop" src={panda} alt="Gaston" style={{ width: 140, alignSelf: 'center', marginBottom: 12 }} />
         <h1 className="h1 an-pop">Nickel.</h1>
-        {!res.practice && (
+        {(!res.practice || res.finishedDay) && (
           <div className="an-up" style={{ animationDelay: '1s' }}>
             <StreakCard streak={streak(days)} week={weekDone(days)} todayIndex={weekIndex()} celebrate={res.finishedDay} style={{ marginTop: 28, textAlign: 'left' }} />
           </div>
