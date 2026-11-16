@@ -68,7 +68,9 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
       {children(
         <>
           {stack.map(r => (
-            <div key={r.key} className={`layer ${r.leaving ? 'push-out' : 'push-in'}`} style={{ zIndex: 35 }}>{renderRoute(r)}</div>
+            <div key={r.key} className={`layer ${r.leaving ? 'push-out' : 'push-in'}`} style={{ zIndex: 35, animation: r.leaving ? 'push-out .28s ease-in both' : undefined }}
+              // once the page has slid in, drop the animation: a finished slide would otherwise keep bars like "Déplacer" from staying at the bottom
+              onAnimationEnd={e => { if (e.target === e.currentTarget && !r.leaving) e.currentTarget.style.animation = 'none' }}>{renderRoute(r)}</div>
           ))}
           {sheet && (
             <>

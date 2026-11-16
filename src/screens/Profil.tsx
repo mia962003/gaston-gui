@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Bell, ChevronRight, Download, Map as MapIcon, Upload } from 'lucide-react'
-import { db, saveSettings, useSettings, type Settings } from '../db'
+import { db, saveSettings, translationLabel, useSettings, type Settings } from '../db'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Card, Switch, TabHeader } from '../ui/kit'
 import { NAME } from '../config'
@@ -101,8 +101,11 @@ export function Profil() {
           <Setting first title="Traductions" sub="Langues affichées sous chaque mot.">
             <Chips options={[['both', 'PT + EN'], ['pt', 'PT'], ['en', 'EN']]} value={s.translations} onChange={v => set({ translations: v })} />
           </Setting>
-          <Setting title="Mode de révision" sub="Retourner la carte, écrire la réponse, ou un peu des deux.">
-            <Chips options={[['flip', 'Retourner'], ['write', 'Écrire'], ['mix', 'Mélanger']]} value={s.reviewMode} onChange={v => set({ reviewMode: v })} />
+          <Setting title="Sens des cartes" sub="Trouver la traduction du mot français, ou retrouver le mot français.">
+            <Chips options={[['from-fr', `FR → ${translationLabel(s.translations, true)}`], ['to-fr', `${translationLabel(s.translations, true)} → FR`]]} value={s.direction} onChange={v => set({ direction: v })} />
+          </Setting>
+          <Setting title="Mode de révision" sub="Retourner la carte, ou écrire la réponse.">
+            <Chips options={[['flip', 'Retourner'], ['write', 'Écrire']]} value={s.reviewMode} onChange={v => set({ reviewMode: v })} />
           </Setting>
           <Setting title="Nouveaux mots par jour" sub="Mots jamais vus ajoutés à ta révision du jour.">
             <Chips options={[[5, '5'], [10, '10'], [20, '20'], [30, '30']]} value={s.minutes} onChange={v => set({ minutes: v as Settings['minutes'] })} />

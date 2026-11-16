@@ -249,11 +249,9 @@ export function Lire() {
   return (
     <main style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', padding: 'var(--top) 20px calc(106px + var(--bottom))' }}>
       <header style={{ marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56 }}>
-          <button type="button" aria-label="Actualiser" onClick={refresh} className="round" style={{ background: '#fff' }}>
-            <RefreshCw size={20} className={busy ? 'spin' : undefined} />
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 }}>
           <h1 className="h1">Lire</h1>
+          <button type="button" aria-label="Actualiser" onClick={refresh} className="round"><RefreshCw size={20} className={busy ? 'spin' : undefined} /></button>
         </div>
         <p className="muted" style={{ marginTop: -2 }}>Des posts et des articles en français</p>
       </header>

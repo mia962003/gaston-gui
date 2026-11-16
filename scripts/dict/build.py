@@ -125,6 +125,35 @@ with open(SRC, encoding='utf-8') as f:
         lemmas[w.lower()].append(entry)
         stats['lemmas'] += 1
 
+# Fill missing Portuguese from Portuguese Wiktionary, when it was downloaded:
+#  - Portuguese words translated into French ("ferreiro" -> forgeron): forgeron gets "ferreiro"
+#  - French words explained in Portuguese, when the explanation is short enough to be a translation
+pt_for = defaultdict(list)
+if os.path.exists('/tmp/pt.jsonl'):
+    with open('/tmp/pt.jsonl', encoding='utf-8') as f:
+        for line in f:
+            try: e = json.loads(line)
+            except ValueError: continue
+            lc, w = e.get('lang_code'), e.get('word', '')
+            if lc == 'pt':
+                for t in e.get('translations', []) or []:
+                    fw = (t.get('word') or '').strip()
+                    if t.get('lang_code') == 'fr' and fw and w not in pt_for[fw.lower()] and len(pt_for[fw.lower()]) < 3:
+                        pt_for[fw.lower()].append(w)
+            elif lc == 'fr':
+                for sense in e.get('senses', [])[:2]:
+                    g = ' '.join(sense.get('glosses', [])).strip().rstrip('.')
+                    if g and len(g) <= 30 and '(' not in g and w not in ('',) and g not in pt_for[w.lower()] and len(pt_for[w.lower()]) < 3:
+                        pt_for[w.lower()].append(g)
+for k, es in lemmas.items():
+    extra = pt_for.get(k)
+    if not extra: continue
+    for e in es:
+        if any(m['pt'] for m in e['m']): continue
+        e['m'][0]['pt'] = extra[:3]
+        e['m'].sort(key=lambda m: not m['pt'])
+        stats['portuguese_filled'] += 1
+
 kept = set(lemmas)
 out = defaultdict(dict)
 for k, es in lemmas.items():
