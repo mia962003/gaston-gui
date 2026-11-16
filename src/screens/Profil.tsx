@@ -101,8 +101,8 @@ export function Profil() {
           <Setting first title="Traductions" sub="Langues affichées sous chaque mot.">
             <Chips options={[['both', 'PT + EN'], ['pt', 'PT'], ['en', 'EN']]} value={s.translations} onChange={v => set({ translations: v })} />
           </Setting>
-          <Setting title="Sens des cartes" sub="Trouver la traduction du mot français, ou retrouver le mot français.">
-            <Chips options={[['from-fr', `FR → ${translationLabel(s.translations, true)}`], ['to-fr', `${translationLabel(s.translations, true)} → FR`]]} value={s.direction} onChange={v => set({ direction: v })} />
+          <Setting title="Sens des cartes" sub={`Mélanger : les nouveaux mots en français d’abord, puis un sens ou l’autre.`}>
+            <Chips options={[['from-fr', 'Français\u00a0→'], ['to-fr', '→\u00a0Français'], ['mix', 'Mélanger']]} value={s.direction} onChange={v => set({ direction: v })} />
           </Setting>
           <Setting title="Mode de révision" sub="Mélanger : les nouveaux mots se retournent, les autres s’écrivent.">
             <Chips options={[['flip', 'Retourner'], ['write', 'Écrire'], ['mix', 'Mélanger']]} value={s.reviewMode} onChange={v => set({ reviewMode: v })} />

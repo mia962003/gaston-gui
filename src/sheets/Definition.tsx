@@ -34,7 +34,7 @@ export function DefinitionSheet({ hit, typed }: { hit: Hit; typed?: string }) {
   if (saved === undefined) return null
 
   if (choosing) {
-    return <ChoosePack selected={saved ? saved.packId ?? null : packId} onPick={async id => {
+    return <ChoosePack title={`Choisir un pack pour «\u00a0${cardWord(l)}\u00a0»`} selected={saved ? saved.packId ?? null : packId} onPick={async id => {
       if (saved) { await db.words.update(saved.id!, { packId: id }); nav.toast('Tes modifications sont enregistrées.') } else setPackId(id)
       setChoosing(false)
     }} />

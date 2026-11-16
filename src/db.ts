@@ -81,7 +81,7 @@ export interface Settings {
   reminder: { on: boolean; time: string }
   translations: 'both' | 'pt' | 'en'
   reviewMode: 'flip' | 'write' | 'mix' // turn the card over, type the answer, or mix: flip new words, write the ones he already knows
-  direction: 'from-fr' | 'to-fr'      // French word -> translation, or translation -> French word
+  direction: 'from-fr' | 'to-fr' | 'mix' // French -> translation, translation -> French, or mix: new words in French first, then either way at random
   tolerateTypos: boolean
   rhythm: 'normal' | 'intensive'
 }

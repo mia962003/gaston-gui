@@ -133,7 +133,7 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
   }, [fr, word?.id])
 
   if (view === 'pack') {
-    return <ChoosePack selected={packId} onBack={() => setView('form')} onPick={id => { setPackId(id); setPackTouched(true); setView('form') }} />
+    return <ChoosePack title={fr.trim() ? `Choisir un pack pour «\u00a0${fr.trim()}\u00a0»` : undefined} selected={packId} onBack={() => setView('form')} onPick={id => { setPackId(id); setPackTouched(true); setView('form') }} />
   }
 
   const ready = fr.trim() && pt.trim() && !dup

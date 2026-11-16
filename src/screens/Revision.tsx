@@ -118,6 +118,7 @@ function ModeSheet({ onApply }: { onApply: () => void }) {
       <div role="radiogroup">
         {opt(d === 'from-fr', () => setDir('from-fr'), ArrowRight, `Français → ${lang}`, 'from')}
         {opt(d === 'to-fr', () => setDir('to-fr'), ArrowLeft, `${lang} → Français`, 'to')}
+        {opt(d === 'mix', () => setDir('mix'), Shuffle, 'Mélanger', 'mixdir')}
       </div>
       <h3 style={{ fontSize: 17, fontWeight: 700, marginTop: 20 }}>Mode</h3>
       <div role="radiogroup">
@@ -155,7 +156,9 @@ export function Revision({ packId }: { packId?: string }) {
   const pack = useLiveQuery(() => (w?.packId ? db.packs.get(w.packId) : undefined), [w?.packId])
   // Mélanger: new words are turned over, words he has already reviewed are written
   const write = settings?.reviewMode === 'write' || (settings?.reviewMode === 'mix' && !!w?.srs)
-  const reverse = settings?.direction === 'to-fr'
+  // Sens Mélanger: a new word is always shown in French first; a word already reviewed goes either way (50/50)
+  const coin = useMemo(() => Math.random() < .5, [id, i]) // eslint-disable-line react-hooks/exhaustive-deps
+  const reverse = settings?.direction === 'to-fr' || (settings?.direction === 'mix' && !!w?.srs && coin)
   const now = useMemo(() => new Date(), [id, side])
   const next = useMemo(() => (w && settings ? preview(w, settings.rhythm, now) : null), [w, settings, now])
 

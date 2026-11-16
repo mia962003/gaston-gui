@@ -187,6 +187,21 @@ function FilterPosts({ onApply }: { onApply: () => void }) {
 
 type State = { kind: 'loading' } | { kind: 'empty' } | { kind: 'offline' } | { kind: 'ok'; posts: Post[] }
 
+function NewsSkeleton({ filter }: { filter?: ReactNode }) {
+  const bar = (w: string, h: number, mt: number) => <div className="pulse" style={{ height: h, width: w, marginTop: mt, background: '#E3E8F4', borderRadius: 8 }} />
+  return <>
+    <BarRow left="Chargement…" right={filter} />
+    {[0, 1, 2].map(i => (
+      <Card key={i} style={{ marginTop: i ? 16 : 0 }}>
+        <div className="pulse" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span style={{ width: 22, height: 22, borderRadius: 7, background: '#E3E8F4' }} />{bar('35%', 10, 0)}</div>
+        {bar('90%', 16, 14)}{bar('60%', 16, 8)}
+        {bar('100%', 11, 14)}{bar('100%', 11, 8)}{bar('70%', 11, 8)}
+        <div className="pulse" style={{ display: 'flex', gap: 8, marginTop: 16 }}><span style={{ width: 56, height: 24, borderRadius: 6, background: '#E3E8F4' }} /><span style={{ width: 76, height: 24, borderRadius: 6, background: '#E3E8F4' }} /></div>
+      </Card>
+    ))}
+  </>
+}
+
 function Skeleton({ filter }: { filter?: ReactNode }) {
   const bar = (w: string, h: number, mt: number) => <div className="pulse" style={{ height: h, width: w, marginTop: mt, background: '#E3E8F4', borderRadius: 8 }} />
   return <>
@@ -394,17 +409,17 @@ function Actus({ tick, onDone }: { tick: number; onDone: () => void }) {
       nav.toast(n && before.size ? `${n} nouvel${n > 1 ? 's' : ''} article${n > 1 ? 's' : ''}.` : 'Les actus sont à jour.')
     })
   }, [tick]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (list === null || !prefs || refreshing) return <Skeleton />
-  if (list === 'offline') return <Empty icon={<WifiOff size={32} />} title="Pas de connexion" text="Les articles arrivent dès que tu es de nouveau en ligne. Tes cartes, elles, marchent sans internet."
-    cta={<Btn kind="secondary" icon={RotateCw} onClick={() => { setList(null); load(true) }}>Réessayer</Btn>} />
-  const choices = likes.length ? likes : ['Sport', 'Culture', 'Politique', 'Science', 'Tech', 'Économie']
-  const shown = list.filter(a => prefs.sources.includes(a.source) && (prefs.themes.length === 0 || a.themes.some(t => prefs.themes.includes(t))))
   const apply = async (p: NewsPrefs) => {
-    const sourcesChanged = p.sources.some(s => !prefs.sources.includes(s))
+    const sourcesChanged = !prefs || p.sources.some(s => !prefs.sources.includes(s))
     await saveNewsPrefs(p); setPrefs(p); nav.closeSheet()
     if (sourcesChanged) { memNews = null; setList(null); load(true) }
   }
-  const filter = ghost('Filtrer', () => nav.openSheet(<FilterActus prefs={prefs} choices={choices.filter(c => ALL_THEMES.includes(c))} onApply={apply} />))
+  const openFilter = () => prefs && nav.openSheet(<FilterActus prefs={prefs} choices={(likes.length ? likes : ['Sport', 'Culture', 'Politique', 'Science', 'Tech', 'Économie']).filter(c => ALL_THEMES.includes(c))} onApply={apply} />)
+  if (list === null || !prefs || refreshing) return <NewsSkeleton filter={ghost('Filtrer', openFilter)} />
+  if (list === 'offline') return <Empty icon={<WifiOff size={32} />} title="Pas de connexion" text="Les articles arrivent dès que tu es de nouveau en ligne. Tes cartes, elles, marchent sans internet."
+    cta={<Btn kind="secondary" icon={RotateCw} onClick={() => { setList(null); load(true) }}>Réessayer</Btn>} />
+  const shown = list.filter(a => prefs.sources.includes(a.source) && (prefs.themes.length === 0 || a.themes.some(t => prefs.themes.includes(t))))
+  const filter = ghost('Filtrer', openFilter)
   const today = shown.filter(a => sinceTwoAm(a.date)).length
   if (!shown.length) return <>
     <BarRow left="0 article" right={filter} />
