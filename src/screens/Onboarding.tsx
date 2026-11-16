@@ -3,6 +3,7 @@ import { ChevronLeft } from 'lucide-react'
 import panda from '../assets/panda.svg'
 import { Btn, Card, RoundBtn, Switch } from '../ui/kit'
 import { saveSettings, DEFAULT_SETTINGS, type Level, type Settings } from '../db'
+import { enableReminder } from '../reminders'
 import { NAME } from '../config'
 
 const THEMES = ['Sport', 'Culture', 'Cinéma', 'Musique', 'Tech', 'Science', 'Jeux vidéo', 'Cuisine', 'Voyage', 'Mode', 'Humour', 'Actualité', 'Nature', 'Histoire', 'Séries', 'Politique', 'Art', 'Littérature', 'Photo', 'Économie', 'Santé', 'Animaux', 'Fête', 'Design', 'Psychologie', 'Écologie', 'Foot', 'Danse', 'Voitures']
@@ -46,7 +47,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const go = (n: number) => { setDir(n > step ? 'fwd' : 'back'); setFrom(step); setStep(n) }
   const skip = () => go(5)
   const finish = async () => {
-    await saveSettings({ onboarded: true, level: level ?? 'A2', themes, minutes: minutes ?? 10, reminder })
+    // asks for notifications now (it needs this tap); no permission, no reminder
+    const on = reminder.on && await enableReminder(reminder.time) === 'ok'
+    await saveSettings({ onboarded: true, level: level ?? 'A2', themes, minutes: minutes ?? 10, reminder: { ...reminder, on } })
     onDone()
   }
   const toggle = (t: string) => setThemes(s => s.includes(t) ? s.filter(x => x !== t) : [...s, t])

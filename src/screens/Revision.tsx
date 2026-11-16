@@ -8,6 +8,7 @@ import { SheetFrame, useNav } from '../nav'
 import { Btn, Pos, RadioDot, RoundBtn, SpeakBtn, Switch, Translations } from '../ui/kit'
 import { Tag } from '../ui/Tag'
 import { RATINGS, check, checkFrench, interval, preview, type Verdict } from '../srs'
+import { reminderDone } from '../reminders'
 import { todayQueue } from '../queue'
 
 const P = 'perspective(1400px)'
@@ -223,7 +224,7 @@ export function Revision({ packId }: { packId?: string }) {
         const left = await todayQueue()
         const k = dayKey()
         const d = await db.days.get(k)
-        if (left.total === 0 && d) { await db.days.put({ ...d, done: true }); finishedDay = !d.done }
+        if (left.total === 0 && d) { await db.days.put({ ...d, done: true }); finishedDay = !d.done; reminderDone() }
       }
       busy.current = false
       const res: SessionResult = { counts: { ...counts.current }, practice, finishedDay, packId }
@@ -238,7 +239,7 @@ export function Revision({ packId }: { packId?: string }) {
     if (!practice) {
       // a session stopped halfway still counts as done if nothing is left for today
       const left = await todayQueue(); const d = await db.days.get(dayKey())
-      if (left.total === 0 && d && !d.done) await db.days.put({ ...d, done: true })
+      if (left.total === 0 && d && !d.done) { await db.days.put({ ...d, done: true }); reminderDone() }
     }
     nav.pop()
   }

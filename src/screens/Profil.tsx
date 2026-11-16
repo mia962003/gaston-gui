@@ -1,12 +1,20 @@
 import { useRef, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Bell, ChevronRight, Download, Map as MapIcon, Upload } from 'lucide-react'
+import { Bell, BellRing, ChevronRight, Download, Map as MapIcon, Upload } from 'lucide-react'
 import { db, saveSettings, useSettings, type Settings } from '../db'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Card, Switch, TabHeader } from '../ui/kit'
 import { NAME } from '../config'
 import { readBackup, restoreBackup, saveBackup, type Backup } from '../backup'
 import { motsLabel } from '../sheets/WordSheets'
+import { disableReminder, enableReminder, testReminder, type ReminderResult } from '../reminders'
+
+const REMINDER_PROBLEM: Record<Exclude<ReminderResult, 'ok'>, string> = {
+  unsupported: 'Pour recevoir les rappels, ajoute d’abord Gaston à ton écran d’accueil.',
+  denied: 'Les notifications sont bloquées. Autorise-les dans Réglages, puis Notifications, puis Gaston.',
+  error: 'Le rappel n’a pas pu être activé. Réessaie dans un moment.',
+}
+const hour = (t: string) => t.replace(':', 'h')
 
 function Chips<T extends string | number>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
   return (
@@ -79,6 +87,15 @@ export function Profil() {
   const fileInput = useRef<HTMLInputElement>(null)
   if (!s || stats === undefined) return null
   const set = (patch: Partial<Settings>) => saveSettings(patch)
+  const setReminder = async (on: boolean, time: string) => {
+    if (!on) { set({ reminder: { on, time } }); disableReminder(); return }
+    const r = await enableReminder(time)
+    if (r !== 'ok') { nav.toast(REMINDER_PROBLEM[r]); return }
+    const wasOn = s?.reminder.on
+    set({ reminder: { on, time } })
+    nav.toast(wasOn ? 'Tes modifications sont enregistrées.' : `Le rappel est activé, tous les jours à ${hour(time)}.`)
+  }
+  const test = async () => nav.toast(await testReminder() ? 'Le rappel test est parti, il arrive dans quelques secondes.' : 'Le rappel test n’est pas parti. Désactive puis réactive le rappel.')
 
   const save = async () => {
     try { if (await saveBackup()) nav.toast('Ta sauvegarde est enregistrée.') }
@@ -101,10 +118,10 @@ export function Profil() {
           <Setting first title="Traductions" sub="Langues affichées sous chaque mot.">
             <Chips options={[['both', 'PT + EN'], ['pt', 'PT'], ['en', 'EN']]} value={s.translations} onChange={v => set({ translations: v })} />
           </Setting>
-          <Setting title="Sens des cartes" sub={`Mélanger : les nouveaux mots en français d’abord, puis un sens ou l’autre.`}>
+          <Setting title="Sens des cartes" sub="La langue dans laquelle tu vois le mot, avant de deviner sa traduction.">
             <Chips options={[['from-fr', 'Français\u00a0→'], ['to-fr', '→\u00a0Français'], ['mix', 'Mélanger']]} value={s.direction} onChange={v => set({ direction: v })} />
           </Setting>
-          <Setting title="Mode de révision" sub="Mélanger : les nouveaux mots se retournent, les autres s’écrivent.">
+          <Setting title="Mode de révision" sub="Comment tu réponds : en retournant la carte, ou en écrivant le mot.">
             <Chips options={[['flip', 'Retourner'], ['write', 'Écrire'], ['mix', 'Mélanger']]} value={s.reviewMode} onChange={v => set({ reviewMode: v })} />
           </Setting>
           <Setting title="Nouveaux mots par jour" sub="Mots jamais vus ajoutés à ta révision du jour.">
@@ -122,11 +139,12 @@ export function Profil() {
       <Section title="Au quotidien">
         <Row first icon={<Bell size={20} />} label="Rappel" right={
           <>
-            <input type="time" aria-label="Heure du rappel" value={s.reminder.time} onChange={e => e.target.value && set({ reminder: { ...s.reminder, time: e.target.value } })}
+            <input type="time" aria-label="Heure du rappel" value={s.reminder.time} onChange={e => { if (!e.target.value) return; if (s.reminder.on) setReminder(true, e.target.value); else set({ reminder: { ...s.reminder, time: e.target.value } }) }}
               className="title" style={{ fontSize: 15, color: 'var(--navy)', background: 'var(--t50)', borderRadius: 10, padding: '4px 8px', width: 84, textAlign: 'center', opacity: s.reminder.on ? 1 : .45 }} />
-            <Switch label="Rappel" on={s.reminder.on} onChange={on => set({ reminder: { ...s.reminder, on } })} />
+            <Switch label="Rappel" on={s.reminder.on} onChange={on => setReminder(on, s.reminder.time)} />
           </>
         } />
+        {s.reminder.on && <Row icon={<BellRing size={20} />} label="Envoyer un rappel test" onClick={test} />}
       </Section>
       <Section title="Tes données">
         <Row first icon={<Download size={20} />} label="Sauvegarder mes mots" onClick={save} />

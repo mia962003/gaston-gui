@@ -1,15 +1,12 @@
-// Gaston's tiny server: serves the app, and fetches news feeds for Actus
+// Gaston's tiny server: serves the app, fetches news feeds for Actus, and sends daily reminders
 // (browsers can't read other sites' feeds directly). Free on Cloudflare.
-interface Env { ASSETS: { fetch: (req: Request) => Promise<Response> }; EXTRA_HOSTS?: string }
+import { Reminders } from './push'
+export { Reminders }
 
-// Only these feeds can be fetched through Gaston
-export const FEEDS: Record<string, string> = {
-  franceinfo: 'https://www.francetvinfo.fr/titres.rss',
-  vingtminutes: 'https://www.20minutes.fr/feeds/rss-une.xml',
-  lemonde: 'https://www.lemonde.fr/rss/une.xml',
-  rfi: 'https://www.rfi.fr/fr/rss',
-  unjour: 'https://www.1jour1actu.com/feed/',
-}
+interface Env { ASSETS: { fetch: (req: Request) => Promise<Response> }; EXTRA_HOSTS?: string; REMINDERS: DurableObjectNamespace }
+
+// Only these feeds can be fetched through Gaston (worker/feeds.ts)
+import { feedUrl } from './feeds'
 
 // Articles can only be read from the same news sites
 const SITES = ['francetvinfo.fr', '20minutes.fr', 'lemonde.fr', 'rfi.fr', '1jour1actu.com']
@@ -51,7 +48,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
     if (url.pathname === '/api/rss') {
-      const src = FEEDS[url.searchParams.get('src') ?? '']
+      const src = feedUrl(url.searchParams.get('src') ?? '', url.searchParams.get('topic'))
       if (!src) return new Response('Unknown feed', { status: 404 })
       try {
         const r = await fetch(src, { headers: { 'User-Agent': 'Gaston (personal French-learning app)' }, cf: { cacheTtl: 900, cacheEverything: true } } as RequestInit)
@@ -72,6 +69,8 @@ export default {
         return new Response('Article unavailable', { status: 502 })
       }
     }
+    // daily reminders: one small store for all phones
+    if (url.pathname.startsWith('/api/push/')) return env.REMINDERS.get(env.REMINDERS.idFromName('gaston')).fetch(request)
     return env.ASSETS.fetch(request)
   },
 }
