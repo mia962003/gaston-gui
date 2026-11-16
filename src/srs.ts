@@ -69,9 +69,14 @@ function lev(a: string, b: string) {
 export type Verdict = 'ok' | 'near' | 'bad'
 
 // Exact (accents and "to"/"o" don't matter), a typo or two (if typos are tolerated), or wrong
-export function check(typed: string, w: Word, tolerateTypos: boolean): { verdict: Verdict; closest: string } {
+// `more`: other meanings from the dictionary ("la taille" -> tamanho, but also altura, cintura)
+export function check(typed: string, w: Word, tolerateTypos: boolean, more: string[] = []): { verdict: Verdict; closest: string } {
   const t = clean(typed)
   const opts = answers(w)
+  const extra = more.flatMap(x => x.split(/[,;/]| ou | or /)).map(clean).filter(Boolean)
+  // an exact match with another real meaning counts as right
+  const hit = extra.find(a => a === t)
+  if (t && hit) return { verdict: 'ok', closest: hit }
   if (!t || opts.length === 0) return { verdict: 'bad', closest: '' }
   let best = { d: Infinity, a: '' }
   for (const a of opts) { const d = lev(t, a); if (d < best.d) best = { d, a } }

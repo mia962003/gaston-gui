@@ -9,6 +9,7 @@ import { Btn, Pos, RadioDot, RoundBtn, SpeakBtn, Switch, Translations } from '..
 import { Tag } from '../ui/Tag'
 import { RATINGS, check, checkFrench, interval, preview, type Verdict } from '../srs'
 import { reminderDone } from '../reminders'
+import { translationsOf } from '../dict'
 import { todayQueue } from '../queue'
 
 const P = 'perspective(1400px)'
@@ -167,6 +168,9 @@ export function Revision({ packId }: { packId?: string }) {
   useEffect(() => { buildSession(packId).then(setQueue) }, [packId])
   const id = queue?.[i]
   const w = useLiveQuery(() => (id ? db.words.get(id) : undefined), [id])
+  // the dictionary's other meanings for this card, ready before he answers
+  const more = useRef<Record<number, string[]>>({})
+  useEffect(() => { if (w?.id && !more.current[w.id]) translationsOf(w.fr).then(t => { more.current[w.id!] = t }) }, [w?.id, w?.fr])
   const pack = useLiveQuery(() => (w?.packId ? db.packs.get(w.packId) : undefined), [w?.packId])
   // Mélanger: new words are turned over, words he has already reviewed are written
   const write = settings?.reviewMode === 'write' || (settings?.reviewMode === 'mix' && !!w?.srs)
@@ -201,7 +205,7 @@ export function Revision({ packId }: { packId?: string }) {
   }
 
   const submit = (answer: string) => {
-    const r = reverse ? checkFrench(answer, w, settings.tolerateTypos) : check(answer, w, settings.tolerateTypos)
+    const r = reverse ? checkFrench(answer, w, settings.tolerateTypos) : check(answer, w, settings.tolerateTypos, more.current[w.id!] ?? [])
     setTyped(answer.trim()); setResult(r)
     setPicked(r.verdict === 'ok' ? 3 : r.verdict === 'near' ? 2 : 1)
     flip()

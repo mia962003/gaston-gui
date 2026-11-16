@@ -108,3 +108,13 @@ export function say(text: string, audio?: string) {
   if (audio && navigator.onLine) new Audio(audio).play().catch(fallback)
   else fallback()
 }
+
+// Every translation the dictionary knows for a card's French word, all meanings together,
+// so a right answer that isn't the one written on the card still counts
+export async function translationsOf(fr: string): Promise<string[]> {
+  const bare = fr.toLowerCase().replace(/’/g, "'").replace(/^(le |la |les |l'|un |une |des |se |s')/, '').trim()
+  try {
+    const hits = await lookup(bare)
+    return hits.filter(h => !h.form).flatMap(h => h.lemma.m.flatMap(m => [...m.pt, ...m.en]))
+  } catch { return [] }
+}
