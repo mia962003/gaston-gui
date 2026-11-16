@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Bell, ChevronRight, Download, Map as MapIcon, Upload } from 'lucide-react'
-import { db, saveSettings, translationLabel, useSettings, type Settings } from '../db'
+import { db, saveSettings, useSettings, type Settings } from '../db'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Card, Switch, TabHeader } from '../ui/kit'
 import { NAME } from '../config'
