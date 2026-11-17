@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ArrowRight, ArrowUp, CircleAlert, CircleCheck, CircleX, Keyboard, RotateCcw, Shuffle, SlidersHorizontal, X } from 'lucide-react'
 import type { Grade } from 'ts-fsrs'
@@ -9,12 +10,12 @@ import { Btn, Pos, RadioDot, RoundBtn, SpeakBtn, Switch, Translations } from '..
 import { Tag } from '../ui/Tag'
 import { RATINGS, check, checkFrench, interval, preview, type Verdict } from '../srs'
 import { reminderDone } from '../reminders'
+import { meansWord, translationsOf } from '../dict'
 import { todayQueue } from '../queue'
 
 const P = 'perspective(1400px)'
 const CARD_SHADOW = '0 8px 24px rgba(25,51,158,.1)'
 const LIFT_SHADOW = '0 24px 48px rgba(25,51,158,.22)'
-const PRACTICE_SIZE = 20
 const MAX_REPEATS = 3
 
 export interface SessionResult { counts: Record<number, number>; practice: boolean; finishedDay: boolean; packId?: string }
@@ -30,14 +31,18 @@ function alternatePacks(words: Word[]): Word[] {
 
 // Builds today's cards: due reviews first, then new words up to the daily limit,
 // alternating between packs inside each group.
-// Practising a pack takes up to 20 of its words and changes nothing in the schedule.
+// Reviewing one pack takes all its words: due ones first, then new ones, then the rest
+// (reviewed early). Answers count like in the daily review.
 async function buildSession(packId?: string): Promise<number[]> {
   const words = await db.words.toArray()
-  if (packId) {
-    const pool = words.filter(w => w.packId === packId).sort(() => Math.random() - .5)
-    return pool.slice(0, PRACTICE_SIZE).map(w => w.id!)
-  }
   const now = Date.now()
+  if (packId) {
+    const pool = words.filter(w => w.packId === packId)
+    const due = pool.filter(w => w.srs && w.due <= now).sort((a, b) => a.due - b.due)
+    const fresh = pool.filter(w => !w.srs).sort((a, b) => b.createdAt - a.createdAt)
+    const later = pool.filter(w => w.srs && w.due > now).sort((a, b) => a.due - b.due)
+    return [...due, ...fresh, ...later].map(w => w.id!)
+  }
   const q = await todayQueue()
   const reviews = alternatePacks(words.filter(w => w.srs && w.due <= now).sort((a, b) => a.due - b.due))
   const fresh = alternatePacks(words.filter(w => !w.srs).sort((a, b) => b.createdAt - a.createdAt)).slice(0, q.newLeft)
@@ -148,7 +153,7 @@ function ModeSheet({ onApply }: { onApply: () => void }) {
 export function Revision({ packId }: { packId?: string }) {
   const nav = useNav()
   const settings = useSettings()
-  const practice = !!packId
+  const practice = !!packId // a single pack: same scheduling, ends back on the pack
   const [queue, setQueue] = useState<number[] | null>(null)
   const [i, setI] = useState(0)
   const [side, setSide] = useState<'front' | 'back'>('front')
@@ -164,6 +169,9 @@ export function Revision({ packId }: { packId?: string }) {
   useEffect(() => { buildSession(packId).then(setQueue) }, [packId])
   const id = queue?.[i]
   const w = useLiveQuery(() => (id ? db.words.get(id) : undefined), [id])
+  // the dictionary's other meanings for this card, ready before he answers
+  const more = useRef<Record<number, string[]>>({})
+  useEffect(() => { if (w?.id && !more.current[w.id]) translationsOf(w.fr).then(t => { more.current[w.id!] = t }) }, [w?.id, w?.fr])
   const pack = useLiveQuery(() => (w?.packId ? db.packs.get(w.packId) : undefined), [w?.packId])
   // Mélanger: new words are turned over, words he has already reviewed are written
   const write = settings?.reviewMode === 'write' || (settings?.reviewMode === 'mix' && !!w?.srs)
@@ -182,23 +190,25 @@ export function Revision({ packId }: { packId?: string }) {
     busy.current = true
     const a = cardRef.current, below = belowRef.current
     ;(document.activeElement as HTMLElement | null)?.blur()
-    await Promise.all([
-      a?.animate([{ transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }, { transform: `${P} rotateY(90deg) scale(1.07)`, boxShadow: LIFT_SHADOW }], { duration: 280, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' }).finished,
-      below?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px)' }], { duration: 300, fill: 'forwards' }).finished,
-    ])
-    setSide('back')
-    requestAnimationFrame(() => {
+    // one continuous turn: the first half speeds up, the face swaps at 90° in the same frame,
+    // and the second half carries on at the same speed before settling
+    below?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px)' }], { duration: 260, fill: 'forwards' })
+    await a?.animate([{ transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }, { transform: `${P} rotateY(90deg) scale(1.06)`, boxShadow: LIFT_SHADOW }], { duration: 230, easing: 'cubic-bezier(.45,0,.85,.55)', fill: 'forwards' }).finished
+    flushSync(() => setSide('back'))
+    {
       cardRef.current?.getAnimations().forEach(x => x.cancel())
-      cardRef.current?.animate([{ transform: `${P} rotateY(-90deg) scale(1.07)`, boxShadow: LIFT_SHADOW }, { transform: `${P} rotateY(6deg) scale(1.01)`, offset: .72 }, { transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }], { duration: 450, easing: 'cubic-bezier(.2,.7,.3,1)' })
+      cardRef.current?.animate([{ transform: `${P} rotateY(-90deg) scale(1.06)`, boxShadow: LIFT_SHADOW }, { transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }], { duration: 380, easing: 'cubic-bezier(.12,.59,.25,1)' }) // starts at the speed the first half ended at
       const rest = belowRef.current ? [...belowRef.current.children] as HTMLElement[] : []
       belowRef.current?.getAnimations().forEach(x => x.cancel())
       rest.forEach((n, k) => n.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 0, transform: 'translateY(18px)', offset: .35 + k * .08 }, { opacity: 1, transform: 'none' }], { duration: 900 + k * 80 }))
       busy.current = false
-    })
+    }
   }
 
-  const submit = (answer: string) => {
-    const r = reverse ? checkFrench(answer, w, settings.tolerateTypos) : check(answer, w, settings.tolerateTypos)
+  const submit = async (answer: string) => {
+    let r = reverse ? checkFrench(answer, w, settings.tolerateTypos) : check(answer, w, settings.tolerateTypos, more.current[w.id!] ?? [])
+    // not on the card: does the dictionary give this French word for what he typed? ("boca" -> gueule)
+    if (!reverse && r.verdict !== 'ok' && await meansWord(answer, w.fr)) r = { verdict: 'ok', closest: answer.trim() }
     setTyped(answer.trim()); setResult(r)
     setPicked(r.verdict === 'ok' ? 3 : r.verdict === 'near' ? 2 : 1)
     flip()
@@ -210,7 +220,7 @@ export function Revision({ packId }: { packId?: string }) {
     counts.current[g]++
     let q = queue
     const card = next[g]
-    if (!practice) {
+    {
       const wasNew = !w.srs
       await db.transaction('rw', db.words, db.days, async () => {
         await db.words.update(w.id!, { srs: card, due: card.due.getTime() })
@@ -224,13 +234,10 @@ export function Revision({ packId }: { packId?: string }) {
         repeats.current[w.id!] = r + 1
         q = [...queue, w.id!]; setQueue(q)
       }
-    } else if (g === 1 && (repeats.current[w.id!] ?? 0) < MAX_REPEATS) {
-      repeats.current[w.id!] = (repeats.current[w.id!] ?? 0) + 1
-      q = [...queue, w.id!]; setQueue(q)
     }
     if (i + 1 >= q.length) {
       let finishedDay = false
-      if (!practice) {
+      {
         const left = await todayQueue()
         const k = dayKey()
         const d = await db.days.get(k)
@@ -246,7 +253,7 @@ export function Revision({ packId }: { packId?: string }) {
   }
 
   const quit = async () => {
-    if (!practice) {
+    {
       // a session stopped halfway still counts as done if nothing is left for today
       const left = await todayQueue(); const d = await db.days.get(dayKey())
       if (left.total === 0 && d && !d.done) { await db.days.put({ ...d, done: true }); reminderDone() }
@@ -302,7 +309,7 @@ export function Revision({ packId }: { packId?: string }) {
           <button key={r.grade} type="button" onClick={() => (write ? setPicked(r.grade) : rate(r.grade))}
             style={{ background: '#fff', borderRadius: 16, boxShadow: on ? `inset 0 0 0 2px ${r.color}` : 'inset 0 0 0 1px var(--line)', padding: '12px 4px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, transition: 'box-shadow .2s, transform .15s' }}>
             <b style={{ color: r.color, fontSize: 15 }}>{r.label}</b>
-            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{practice ? 'libre' : interval(now, next[r.grade].due)}</span>
+            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{interval(now, next[r.grade].due)}</span>
           </button>
         )
       })}

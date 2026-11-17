@@ -108,3 +108,41 @@ export function say(text: string, audio?: string) {
   if (audio && navigator.onLine) new Audio(audio).play().catch(fallback)
   else fallback()
 }
+
+// Every translation the dictionary knows for a card's French word, all meanings together,
+// so a right answer that isn't the one written on the card still counts
+export async function translationsOf(fr: string): Promise<string[]> {
+  const bare = fr.toLowerCase().replace(/’/g, "'").replace(/^(le |la |les |l'|un |une |des |se |s')/, '').trim()
+  try {
+    const hits = await lookup(bare)
+    return hits.filter(h => !h.form).flatMap(h => h.lemma.m.flatMap(m => [...m.pt, ...m.en]))
+  } catch { return [] }
+}
+
+// Several words pressed together ("fait mine de"): try the phrase as written, then without a
+// trailing little word ("faire mine de" -> "faire mine"), then with its first word back to the
+// infinitive ("fait mine" -> "faire mine")
+const TAIL = /\s+(de|d'|du|des|à|au|aux|en|que|qu'|le|la|les|l')$/
+export async function lookupPhrase(phrase: string): Promise<Hit[]> {
+  const clean = phrase.toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ').replace(/' /g, "'").trim()
+  const tries = (p: string) => { const out = [p]; let q = p; while (TAIL.test(q)) { q = q.replace(TAIL, ''); out.push(q) } return out }
+  const firsts = async (p: string) => {
+    const [first, ...rest] = p.split(' ')
+    if (!rest.length) return []
+    const lemmas = [...new Set((await lookup(first)).filter(h => h.form && h.lemma.p.startsWith('v')).map(h => h.lemma.w))]
+    return lemmas.map(l => `${l} ${rest.join(' ')}`)
+  }
+  const candidates = [...tries(clean), ...(await firsts(clean)).flatMap(tries)]
+  for (const c of candidates) {
+    if (!c.includes(' ')) continue // a phrase stays a phrase: no falling back to one of its words
+    const hits = (await lookup(c)).filter(h => !h.form)
+    if (hits.length) return hits
+  }
+  return []
+}
+
+// True when the dictionary lists `fr` among the French words for this Portuguese/English answer
+export async function meansWord(answer: string, fr: string): Promise<boolean> {
+  const bare = fold(fr.replace(/’/g, "'").replace(/^(le |la |les |l'|un |une |des |se |s')/i, ''))
+  try { return (await reverse(answer)).some(h => fold(h.lemma.w) === bare) } catch { return false }
+}

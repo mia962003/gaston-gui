@@ -363,7 +363,7 @@ export function MonPack({ packId }: { packId: string }) {
       <div style={{ marginTop: 20 }}>
         <Btn icon={Play} kind={words.length ? 'primary' : 'disabled'} onClick={() => nav.push('Revision', { packId })}>Réviser ce pack</Btn>
       </div>
-      {words.length > 0 && <p className="muted" style={{ fontSize: 13, textAlign: 'center', marginTop: 10 }}>Entraînement libre : ta révision du jour ne change pas.</p>}
+      {words.length > 0 && <p className="muted" style={{ fontSize: 13, textAlign: 'center', marginTop: 10 }}>Tous les mots du pack. Tes réponses comptent pour tes prochaines révisions.</p>}
     </>
   )
   const boostCard = boost && (

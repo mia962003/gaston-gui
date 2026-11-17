@@ -144,28 +144,28 @@ export function Mots() {
     </div>
   )
 
-  if (list.length === 0) {
-    const state = nq
-      ? <Empty icon="search" title="Aucun mot ne correspond" text={`«\u00a0${q.trim()}\u00a0» n’est pas encore dans tes mots.`}
-          cta={<Btn kind="secondary" icon={Search} onClick={() => nav.push('NouveauMot', { q: q.trim() })}>Chercher dans le dictionnaire</Btn>} />
-      : <Empty icon="search" title="Aucun mot ne correspond" text="Aucun de tes mots n’est dans ces packs."
-          cta={<Btn kind="secondary" onClick={() => apply('recent', [])}>Réinitialiser les filtres</Btn>} />
-    return centered(<>{header}<SearchBar q={q} setQ={setQ} />{toolbar}</>, state)
-  }
+  // one page for both the list and "no match", so the search field (and the keyboard) never resets while typing
+  const state = list.length > 0 ? null : nq
+    ? <Empty icon="search" title="Aucun mot ne correspond" text={`«\u00a0${q.trim()}\u00a0» n’est pas encore dans tes mots.`}
+        cta={<Btn kind="secondary" icon={Search} onClick={() => nav.push('NouveauMot', { q: q.trim() })}>Chercher dans le dictionnaire</Btn>} />
+    : <Empty icon="search" title="Aucun mot ne correspond" text="Aucun de tes mots n’est dans ces packs."
+        cta={<Btn kind="secondary" onClick={() => apply('recent', [])}>Réinitialiser les filtres</Btn>} />
 
   return (
-    <main className="page" style={{ paddingBottom: 'calc(174px + var(--bottom))' }}>
+    <main className="page" style={{ paddingBottom: state ? 'calc(150px + var(--bottom))' : 'calc(174px + var(--bottom))', display: 'flex', flexDirection: 'column' }}>
       {header}
       <SearchBar q={q} setQ={setQ} />
       {toolbar}
-      <Card style={{ padding: '2px 20px' }}>
-        {list.map((w, i) => {
-          const tag = sort === 'recent'
-            ? (!w.srs ? <Tag kind="new">Nouveau</Tag> : null)
-            : (w.packId && packName.get(w.packId) ? <Tag>{packName.get(w.packId)}</Tag> : null)
-          return <WordRow key={w.id} w={w} tag={tag} last={i === list.length - 1} onOpen={() => nav.openSheet(<FicheMot id={w.id!} />)} />
-        })}
-      </Card>
+      {state
+        ? <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingTop: 24 }}>{state}</div>
+        : <Card style={{ padding: '2px 20px' }}>
+            {list.map((w, i) => {
+              const tag = sort === 'recent'
+                ? (!w.srs ? <Tag kind="new">Nouveau</Tag> : null)
+                : (w.packId && packName.get(w.packId) ? <Tag>{packName.get(w.packId)}</Tag> : null)
+              return <WordRow key={w.id} w={w} tag={tag} last={i === list.length - 1} onOpen={() => nav.openSheet(<FicheMot id={w.id!} />)} />
+            })}
+          </Card>}
     </main>
   )
 }
