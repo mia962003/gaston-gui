@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ArrowRight, ArrowUp, CircleAlert, CircleCheck, CircleX, Keyboard, RotateCcw, Shuffle, SlidersHorizontal, X } from 'lucide-react'
 import type { Grade } from 'ts-fsrs'
@@ -9,7 +10,7 @@ import { Btn, Pos, RadioDot, RoundBtn, SpeakBtn, Switch, Translations } from '..
 import { Tag } from '../ui/Tag'
 import { RATINGS, check, checkFrench, interval, preview, type Verdict } from '../srs'
 import { reminderDone } from '../reminders'
-import { translationsOf } from '../dict'
+import { meansWord, translationsOf } from '../dict'
 import { todayQueue } from '../queue'
 
 const P = 'perspective(1400px)'
@@ -189,23 +190,25 @@ export function Revision({ packId }: { packId?: string }) {
     busy.current = true
     const a = cardRef.current, below = belowRef.current
     ;(document.activeElement as HTMLElement | null)?.blur()
-    await Promise.all([
-      a?.animate([{ transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }, { transform: `${P} rotateY(90deg) scale(1.07)`, boxShadow: LIFT_SHADOW }], { duration: 280, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' }).finished,
-      below?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px)' }], { duration: 300, fill: 'forwards' }).finished,
-    ])
-    setSide('back')
-    requestAnimationFrame(() => {
+    // one continuous turn: the first half speeds up, the face swaps at 90° in the same frame,
+    // and the second half carries on at the same speed before settling
+    below?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px)' }], { duration: 260, fill: 'forwards' })
+    await a?.animate([{ transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }, { transform: `${P} rotateY(90deg) scale(1.06)`, boxShadow: LIFT_SHADOW }], { duration: 230, easing: 'cubic-bezier(.45,0,.85,.55)', fill: 'forwards' }).finished
+    flushSync(() => setSide('back'))
+    {
       cardRef.current?.getAnimations().forEach(x => x.cancel())
-      cardRef.current?.animate([{ transform: `${P} rotateY(-90deg) scale(1.07)`, boxShadow: LIFT_SHADOW }, { transform: `${P} rotateY(6deg) scale(1.01)`, offset: .72 }, { transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }], { duration: 450, easing: 'cubic-bezier(.2,.7,.3,1)' })
+      cardRef.current?.animate([{ transform: `${P} rotateY(-90deg) scale(1.06)`, boxShadow: LIFT_SHADOW }, { transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }], { duration: 380, easing: 'cubic-bezier(.12,.59,.25,1)' }) // starts at the speed the first half ended at
       const rest = belowRef.current ? [...belowRef.current.children] as HTMLElement[] : []
       belowRef.current?.getAnimations().forEach(x => x.cancel())
       rest.forEach((n, k) => n.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 0, transform: 'translateY(18px)', offset: .35 + k * .08 }, { opacity: 1, transform: 'none' }], { duration: 900 + k * 80 }))
       busy.current = false
-    })
+    }
   }
 
-  const submit = (answer: string) => {
-    const r = reverse ? checkFrench(answer, w, settings.tolerateTypos) : check(answer, w, settings.tolerateTypos, more.current[w.id!] ?? [])
+  const submit = async (answer: string) => {
+    let r = reverse ? checkFrench(answer, w, settings.tolerateTypos) : check(answer, w, settings.tolerateTypos, more.current[w.id!] ?? [])
+    // not on the card: does the dictionary give this French word for what he typed? ("boca" -> gueule)
+    if (!reverse && r.verdict !== 'ok' && await meansWord(answer, w.fr)) r = { verdict: 'ok', closest: answer.trim() }
     setTyped(answer.trim()); setResult(r)
     setPicked(r.verdict === 'ok' ? 3 : r.verdict === 'near' ? 2 : 1)
     flip()

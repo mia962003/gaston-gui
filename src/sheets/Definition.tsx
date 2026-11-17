@@ -5,7 +5,7 @@ import panda from '../assets/panda.svg'
 import { db, defaultPackFor, wordKey } from '../db'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Pos, SpeakBtn, Translations } from '../ui/kit'
-import { cardWord, firstEn, firstPt, lookup, type Hit } from '../dict'
+import { cardWord, firstEn, firstPt, lookup, type Hit, lookupPhrase } from '../dict'
 import { ChoosePack, WordForm } from './WordSheets'
 
 const VERB_FORMS = ['participe', 'présent', 'imparfait', 'passé simple', 'futur', 'conditionnel', 'subjonctif', 'impératif']
@@ -104,7 +104,10 @@ export function NotFoundSheet({ word }: { word: string }) {
 export function LookupSheet({ word, prev }: { word: string; prev?: string }) {
   const [hits, setHits] = useState<Hit[] | null>(null)
   const [i, setI] = useState(0)
-  useEffect(() => { lookup(word).then(h => setHits(bestFirst(h, word, prev))) }, [word, prev])
+  useEffect(() => {
+    if (/\s/.test(word.trim())) lookupPhrase(word).then(setHits) // several words pressed together
+    else lookup(word).then(h => setHits(bestFirst(h, word, prev)))
+  }, [word, prev])
   if (!hits) return <SheetFrame><div style={{ height: 160 }} /></SheetFrame>
   if (hits.length === 0) return <NotFoundSheet word={word} />
   return (
