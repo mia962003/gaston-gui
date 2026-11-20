@@ -107,7 +107,7 @@ export function SheetFrame({ title, header, children, footer }: { title?: string
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <div className="sheet-body" ref={body}>
           <div>
-            {title && <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginBottom: 20 }}>{title}</h2>}
+            {title && <h2 className="title" style={{ fontSize: 20, lineHeight: 1.2, marginBottom: 20 }}>{title}</h2>}
             {children}
           </div>
         </div>

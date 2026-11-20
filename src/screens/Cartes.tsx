@@ -90,7 +90,7 @@ export function GastonPackSheet({ id }: { id: string }) {
       header={<div style={{ paddingBottom: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <PackIcon icon={icon} tone={tone} size={64} />
-          <div><h2 className="title" style={{ fontSize: 24, lineHeight: 1.2 }}>{gp.name}</h2><span style={{ fontSize: 15, color: 'var(--muted)' }}>{motsLabel(gp.words.length)}</span></div>
+          <div><h2 className="title" style={{ fontSize: 20, lineHeight: 1.2 }}>{gp.name}</h2><span style={{ fontSize: 15, color: 'var(--muted)' }}>{motsLabel(gp.words.length)}</span></div>
         </div>
         {gp.description && <p className="ink2" style={{ fontSize: 15, marginTop: 16 }}>{gp.description}</p>}
       </div>}>
@@ -119,7 +119,7 @@ function RemoveGastonPack({ id }: { id: string }) {
     <SheetFrame footer={<><Btn kind="danger" onClick={go}>{boost ? 'Retirer ces mots' : 'Retirer le pack'}</Btn><Btn kind="secondary" style={{ marginTop: 12 }} onClick={nav.closeSheet}>Annuler</Btn></>}>
       <div style={{ textAlign: 'center' }}>
         <span style={{ width: 64, height: 64, borderRadius: 999, background: 'var(--red-bg)', color: 'var(--red)', display: 'inline-grid', placeItems: 'center' }}><Trash2 size={28} /></span>
-        <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginTop: 16 }}>
+        <h2 className="title" style={{ fontSize: 20, lineHeight: 1.2, marginTop: 16 }}>
           {boost ? <>Retirer les {boost.label}&nbsp;?</> : <>Retirer le pack <span style={{ whiteSpace: 'nowrap' }}>«&nbsp;{gp.name}&nbsp;»&nbsp;?</span></>}
         </h2>
         <p className="ink2" style={{ marginTop: 8 }}>
@@ -149,7 +149,7 @@ export function Cartes() {
     const min = Math.max(1, Math.round((q.total * 15) / 60))
     hero = (
       <div style={{ borderRadius: 28, padding: '24px 20px 20px', background: 'linear-gradient(160deg,#E2EAFF,#C4D4FF)', boxShadow: '0 8px 24px rgba(25,51,158,.1)' }}>
-        <h2 className="h2" style={{ fontSize: 24 }}>{q.total} carte{q.total > 1 ? 's' : ''} t’attend{q.total > 1 ? 'ent' : ''}</h2>
+        <h2 className="h2" style={{ fontSize: 20 }}>{q.total} carte{q.total > 1 ? 's' : ''} t’attend{q.total > 1 ? 'ent' : ''}</h2>
         <p className="ink2" style={{ marginTop: 4 }}>Environ {min} minute{min > 1 ? 's' : ''}.</p>
         <Stack total={q.total} reviews={q.reviews} news={q.news} />
         <Btn onClick={() => nav.push('Revision')}>{started ? 'Continuer la révision' : 'Commencer la révision'}</Btn>
@@ -280,7 +280,7 @@ function DeletePack({ pack }: { pack: Pack }) {
     <SheetFrame footer={<><Btn kind="danger" onClick={del}>Supprimer le pack</Btn><Btn kind="secondary" style={{ marginTop: 12 }} onClick={nav.closeSheet}>Annuler</Btn></>}>
       <div style={{ textAlign: 'center' }}>
         <span style={{ width: 64, height: 64, borderRadius: 999, background: 'var(--red-bg)', color: 'var(--red)', display: 'inline-grid', placeItems: 'center' }}><Trash2 size={28} /></span>
-        <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginTop: 16 }}>Supprimer le pack <span style={{ whiteSpace: 'nowrap' }}>«&nbsp;{pack.name}&nbsp;»&nbsp;?</span></h2>
+        <h2 className="title" style={{ fontSize: 20, lineHeight: 1.2, marginTop: 16 }}>Supprimer le pack <span style={{ whiteSpace: 'nowrap' }}>«&nbsp;{pack.name}&nbsp;»&nbsp;?</span></h2>
         <p className="ink2" style={{ marginTop: 8 }}>Ses mots restent dans Mes mots, sans pack, avec leurs progrès de révision.</p>
       </div>
     </SheetFrame>
@@ -339,8 +339,8 @@ export function MonPack({ packId }: { packId: string }) {
           </Card>
         </main>
         <BottomBar>
-          <Btn icon={FolderInput} kind={sel.length ? 'primary' : 'disabled'} style={{ flex: 1, height: 50 }} onClick={move}>Déplacer</Btn>
-          <Btn icon={FolderMinus} kind={sel.length ? 'secondary' : 'disabled'} style={{ width: 'auto', flex: 'none', height: 50, padding: '0 18px' }} onClick={remove}>Retirer</Btn>
+          <Btn icon={FolderInput} kind={sel.length ? 'primary' : 'disabled'} style={{ flex: 1, height: 48 }} onClick={move}>Déplacer</Btn>
+          <Btn icon={FolderMinus} kind={sel.length ? 'secondary' : 'disabled'} style={{ width: 'auto', flex: 'none', height: 48, padding: '0 18px' }} onClick={remove}>Retirer</Btn>
         </BottomBar>
       </>
     )
@@ -356,7 +356,7 @@ export function MonPack({ packId }: { packId: string }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <PackIcon icon={pack.icon} tone={pack.tone as Tone} size={64} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2 }}>{pack.name}</h2>
+          <h2 className="title" style={{ fontSize: 20, lineHeight: 1.2 }}>{pack.name}</h2>
           <div style={{ marginTop: 4, fontSize: 15 }}><PackCount count={words.length} due={due} /></div>
         </div>
       </div>
@@ -435,7 +435,7 @@ export function ChoisirMots({ packId }: { packId: string }) {
       </main>
       {words.length > 0 && (
         <BottomBar>
-          <Btn kind={sel.length ? 'primary' : 'disabled'} icon={Plus} style={{ height: 50 }} onClick={add}>
+          <Btn kind={sel.length ? 'primary' : 'disabled'} icon={Plus} style={{ height: 48 }} onClick={add}>
             {sel.length ? `Ajouter ${motsLabel(sel.length)}` : 'Choisis des mots'}
           </Btn>
         </BottomBar>

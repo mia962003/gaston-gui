@@ -41,7 +41,7 @@ export function SearchBar({ q, setQ }: { q: string; setQ: (v: string) => void })
   const [focus, setFocus] = useState(false)
   const on = focus || !!q
   return (
-    <label style={{ height: 52, borderRadius: 16, background: '#fff', boxShadow: on ? '0 0 0 2px var(--blue)' : 'inset 0 0 0 1px var(--line)', display: 'flex', alignItems: 'center', gap: 12, padding: '0 8px 0 16px', color: on ? 'var(--navy)' : 'var(--muted)' }}>
+    <label style={{ height: 52, borderRadius: 999, background: '#fff', boxShadow: on ? '0 0 0 2px var(--blue)' : 'inset 0 0 0 1px var(--line)', display: 'flex', alignItems: 'center', gap: 12, padding: '0 8px 0 16px', color: on ? 'var(--navy)' : 'var(--muted)' }}>
       <Search size={20} />
       <input type="search" value={q} onChange={e => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
         placeholder="Chercher un mot" aria-label="Chercher un mot" autoCapitalize="none" autoComplete="off" spellCheck={false}

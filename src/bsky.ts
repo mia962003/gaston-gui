@@ -133,3 +133,6 @@ export function ago(iso: string) {
   const d = Math.round(h / 24)
   return d === 1 ? 'hier' : `${d} j`
 }
+
+// "ines.bsky.social" -> "ines"; custom domains ("jean.fr") stay as they are
+export const shortHandle = (h: string) => h.replace(/\.bsky\.social$/i, '')

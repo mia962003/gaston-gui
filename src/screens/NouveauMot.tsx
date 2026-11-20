@@ -49,7 +49,7 @@ function Field({ q, setQ }: { q: string; setQ: (v: string) => void }) {
     }
   }
   return (
-    <div style={{ margin: '4px 2px 0', height: 58, borderRadius: 16, background: '#fff', boxShadow: '0 0 0 2px var(--blue)', display: 'flex', alignItems: 'center', gap: 12, padding: '0 8px 0 16px' }}>
+    <div style={{ margin: '4px 2px 0', height: 58, borderRadius: 999, background: '#fff', boxShadow: '0 0 0 2px var(--blue)', display: 'flex', alignItems: 'center', gap: 12, padding: '0 8px 0 16px' }}>
       <Search size={20} color="var(--navy)" />
       <input ref={ref} type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher un nouveau mot" aria-label="Chercher un nouveau mot"
         autoCapitalize="none" autoComplete="off" spellCheck={false} enterKeyHint="search" style={{ flex: 1, minWidth: 0, height: '100%', fontSize: 17, outline: 'none' }} />
