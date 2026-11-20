@@ -9,6 +9,23 @@ import { LookupSheet } from '../sheets/Definition'
 const TOKEN = /([\p{L}\p{M}-]+)/u
 const HOLD = 380
 
+// The sentence around the pressed words, kept to about two lines (… where it's cut)
+const MAX = 150
+export function sentenceAround(text: string, from: number, to: number) {
+  const before = text.slice(0, from), after = text.slice(to)
+  const s = Math.max(before.search(/[^.!?…\n]*$/), 0)
+  const m = after.match(/^[^.!?…\n]*[.!?…]?/)
+  const e = to + (m ? m[0].length : 0)
+  let start = s, end = e
+  if (end - start > MAX) {
+    const room = Math.max(MAX - (to - from), 40) / 2
+    if (from - start > room) { start = from - room; start = text.indexOf(' ', start) + 1 || start }
+    if (end - to > room) { end = to + room; const sp = text.lastIndexOf(' ', end); if (sp > to) end = sp }
+  }
+  const core = text.slice(start, end).replace(/\s+/g, ' ').trim()
+  return `${start > s ? '…' : ''}${core}${end < e ? '…' : ''}`
+}
+
 export function PressText({ text, style, className, heading }: { text: string; style?: CSSProperties; className?: string; heading?: boolean }) {
   const nav = useNav()
   const root = useRef<HTMLParagraphElement>(null)
@@ -86,7 +103,9 @@ export function PressText({ text, style, className, heading }: { text: string; s
     const [a, b] = range.current
     const phrase = parts.slice(a, b + 1).join('')
     const before = /^[\s’']*$/.test(parts[a - 1] ?? '') ? parts[a - 2] : undefined
-    nav.openSheet(<LookupSheet word={a === b ? parts[a] : phrase} prev={a === b ? before : undefined} />)
+    const from = parts.slice(0, a).join('').length
+    const context = sentenceAround(text, from, from + phrase.length)
+    nav.openSheet(<LookupSheet word={a === b ? parts[a] : phrase} prev={a === b ? before : undefined} context={context} />)
     window.setTimeout(() => paint('none'), 600)
     reset()
   }

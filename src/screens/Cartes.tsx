@@ -98,7 +98,7 @@ export function GastonPackSheet({ id }: { id: string }) {
         {gp.words.map((w, i) => (
           <div key={w.fr} style={{ padding: '11px 0', borderTop: i ? '1px solid var(--line)' : undefined }}>
             <b style={{ display: 'block', fontWeight: 600 }}>{w.fr}</b>
-            <span style={{ fontSize: 14, color: 'var(--muted)' }}>{w.pt} · {w.en}</span>
+            <span style={{ fontSize: 14, color: 'var(--muted)' }}>{[w.pt, w.en].filter(Boolean).join(' · ')}</span>
           </div>
         ))}
       </div>

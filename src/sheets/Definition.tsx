@@ -11,9 +11,10 @@ import { ChoosePack, WordForm } from './WordSheets'
 const VERB_FORMS = ['participe', 'présent', 'imparfait', 'passé simple', 'futur', 'conditionnel', 'subjonctif', 'impératif']
 
 // Adds a dictionary word to his cards, in the pack chosen (or the starter pack for its type)
-export async function addFromDict(h: Hit, packId: string | null) {
+// `context`: the sentence he found the word in (post or article); it becomes the card's example
+export async function addFromDict(h: Hit, packId: string | null, context?: string) {
   const l = h.lemma
-  const ex = l.m.find(m => m.x)?.x
+  const ex = context || l.m.find(m => m.x)?.x
   return db.words.add({ fr: cardWord(l), pos: l.p, pt: firstPt(l), en: firstEn(l), example: ex, packId, source: 'lire', createdAt: Date.now(), due: 0 })
 }
 
@@ -24,7 +25,7 @@ export function useSaved(h: Hit) {
   }, [h.lemma.w, h.lemma.p])
 }
 
-export function DefinitionSheet({ hit, typed }: { hit: Hit; typed?: string }) {
+export function DefinitionSheet({ hit, typed, context }: { hit: Hit; typed?: string; context?: string }) {
   const nav = useNav()
   const { lemma: l, form } = hit
   const saved = useSaved(hit)
@@ -43,7 +44,7 @@ export function DefinitionSheet({ hit, typed }: { hit: Hit; typed?: string }) {
   const isVerbForm = !!form && VERB_FORMS.some(v => form.t.includes(v))
   // nouns always with their article, to remember the gender ("la boulangerie", "les nappes")
   const title = form && !isVerbForm ? (l.p.startsWith('n.') && /pluriel/.test(form.t) ? `les ${form.w}` : form.w) : cardWord(l)
-  const add = async () => { await addFromDict(hit, packId); nav.closeSheet(); nav.toast('Ce mot a été ajouté à tes cartes.') }
+  const add = async () => { await addFromDict(hit, packId, context); nav.closeSheet(); nav.toast('Ce mot a été ajouté à tes cartes.') }
 
   return (
     <SheetFrame footer={saved
@@ -101,7 +102,7 @@ export function NotFoundSheet({ word }: { word: string }) {
 }
 
 // Opened by pressing a word while reading: finds it in the dictionary, lets him switch between homonyms
-export function LookupSheet({ word, prev }: { word: string; prev?: string }) {
+export function LookupSheet({ word, prev, context }: { word: string; prev?: string; context?: string }) {
   const [hits, setHits] = useState<Hit[] | null>(null)
   const [i, setI] = useState(0)
   useEffect(() => {
@@ -123,7 +124,7 @@ export function LookupSheet({ word, prev }: { word: string; prev?: string }) {
           ))}
         </div>
       )}
-      <DefinitionSheet key={i} hit={hits[i]} typed={word} />
+      <DefinitionSheet key={i} hit={hits[i]} typed={word} context={context} />
     </>
   )
 }
