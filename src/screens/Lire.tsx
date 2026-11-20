@@ -5,7 +5,7 @@ import { db } from '../db'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Card, CheckBox, SubHeader, Switch } from '../ui/kit'
 import { PressText } from '../ui/PressText'
-import { ago, cachedFeed, fetchFeed, fetchThread, getLists, removeAccount, saveLists, syncAccounts, type Account, type Post } from '../bsky'
+import { ago, cachedFeed, fetchFeed, fetchThread, getLists, removeAccount, saveLists, syncAccounts, type Account, type Post, shortHandle } from '../bsky'
 import { sinceTwoAm } from '../dates'
 import { Tag } from '../ui/Tag'
 import { ALL_THEMES, DEFAULT_SOURCES, SOURCES, isFull, loadFullArticles, markFull, cachedNews, fetchNews, getNewsPrefs, saveNewsPrefs, type Article, type NewsPrefs } from '../news'
@@ -70,7 +70,7 @@ function QuoteBox({ q }: { q: NonNullable<Post['quote']> }) {
   // quoted posts can be read but not opened
   return (
     <div style={{ marginTop: 12, borderRadius: 14, background: 'var(--bg)', padding: '10px 14px' }}>
-      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink2)' }}>{q.name} <span style={{ fontWeight: 400, color: 'var(--muted)' }}>@{q.handle}</span></span>
+      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink2)' }}>{q.name} <span style={{ fontWeight: 400, color: 'var(--muted)' }}>@{shortHandle(q.handle)}</span></span>
       <PressText text={q.text} style={{ fontSize: 15, lineHeight: 1.55, marginTop: 4, color: 'var(--ink2)' }} />
     </div>
   )
@@ -85,7 +85,7 @@ export function PostCard({ p, onOpen, mt = 16, showMenu = true }: { p: Post; onO
         <Avatar name={p.name} src={p.avatar} did={p.did} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <b style={{ display: 'block', fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</b>
-          <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{p.handle} · {ago(p.createdAt)}</span>
+          <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{shortHandle(p.handle)} · {ago(p.createdAt)}</span>
         </div>
         {showMenu && <button type="button" aria-label="Options du compte" onClick={e => { e.stopPropagation(); nav.openSheet(<RemoveAccount did={p.did} name={p.name} avatar={p.avatar} />) }}
           style={{ width: 36, height: 36, margin: '-6px -8px 0 0', borderRadius: 999, display: 'grid', placeItems: 'center', flex: 'none', color: 'var(--muted)' }}><Ellipsis size={20} /></button>}
@@ -167,7 +167,7 @@ function FilterPosts({ onApply }: { onApply: () => void }) {
           <div key={a.did} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: i ? '1px solid var(--line)' : undefined }}>
             <Avatar name={a.name} src={a.avatar} did={a.did} />
             <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</b>
-              <span style={{ fontSize: 13, color: 'var(--muted)' }}>@{a.handle}</span></span>
+              <span style={{ fontSize: 13, color: 'var(--muted)' }}>@{shortHandle(a.handle)}</span></span>
             <Switch label={a.name} on={a.on} onChange={() => toggle(a.did)} />
           </div>
         ))}

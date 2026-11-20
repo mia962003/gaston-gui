@@ -200,7 +200,8 @@ export function Revision({ packId }: { packId?: string }) {
       cardRef.current?.animate([{ transform: `${P} rotateY(-90deg) scale(1.06)`, boxShadow: LIFT_SHADOW }, { transform: `${P} rotateY(0) scale(1)`, boxShadow: CARD_SHADOW }], { duration: 380, easing: 'cubic-bezier(.12,.59,.25,1)' }) // starts at the speed the first half ended at
       const rest = belowRef.current ? [...belowRef.current.children] as HTMLElement[] : []
       belowRef.current?.getAnimations().forEach(x => x.cancel())
-      rest.forEach((n, k) => n.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 0, transform: 'translateY(18px)', offset: .35 + k * .08 }, { opacity: 1, transform: 'none' }], { duration: 900 + k * 80 }))
+      // the answers come right in: a quick fade as the card lands, no waiting
+      rest.forEach((n, k) => n.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, delay: k * 30, easing: 'ease-out', fill: 'backwards' }))
       busy.current = false
     }
   }
