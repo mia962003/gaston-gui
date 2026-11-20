@@ -135,4 +135,4 @@ export function ago(iso: string) {
 }
 
 // "ines.bsky.social" -> "ines"; custom domains ("jean.fr") stay as they are
-export const shortHandle = (h: string) => h.replace(/\.bsky\.social$/i, '')
+export const shortHandle = (h: string) => h.replace(/\.(bsky|eurosky)\.social$/i, '')
