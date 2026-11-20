@@ -280,7 +280,7 @@ export function Revision({ packId }: { packId?: string }) {
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
       <Tags w={w} packName={pack?.name} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div className="title" style={{ fontSize: 34, lineHeight: 1.2, color: result?.verdict === 'ok' ? '#1F9D6B' : undefined }}>
+        <div className="title" style={{ fontSize: 28, lineHeight: 1.2, color: result?.verdict === 'ok' ? '#1F9D6B' : undefined }}>
           {result?.verdict === 'near' ? highlight(w.fr, result.closest, typed) : w.fr}
         </div>
         <span onClick={e => e.stopPropagation()}><SpeakBtn text={w.fr} /></span>

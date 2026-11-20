@@ -51,7 +51,7 @@ export function DefinitionSheet({ hit, typed, context }: { hit: Hit; typed?: str
       ? <Btn kind="secondary" icon={Check} disabled>Déjà dans tes cartes</Btn>
       : <Btn icon={Plus} onClick={add}>Ajouter à mes cartes</Btn>}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div className="title" style={{ fontSize: 32, lineHeight: 1.2 }}>{title}</div><SpeakBtn text={title} audio={title === cardWord(l) ? l.a : undefined} />
+        <div className="title" style={{ fontSize: 26, lineHeight: 1.2 }}>{title}</div><SpeakBtn text={title} audio={title === cardWord(l) ? l.a : undefined} />
       </div>
       <p style={{ marginTop: 2 }}>
         <Pos size={16}>{l.p}</Pos>
@@ -94,7 +94,7 @@ export function NotFoundSheet({ word }: { word: string }) {
     </>}>
       <div style={{ textAlign: 'center' }}>
         <img src={panda} alt="Gaston" style={{ width: 110, height: 100, margin: '0 auto' }} />
-        <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginTop: 16, textWrap: 'balance' }}>Oups, je ne trouve pas ce mot</h2>
+        <h2 className="title" style={{ fontSize: 20, lineHeight: 1.2, marginTop: 16, textWrap: 'balance' }}>Oups, je ne trouve pas ce mot</h2>
         <p className="ink2" style={{ marginTop: 8, lineHeight: 1.5 }}>«&nbsp;{word}&nbsp;» n’est pas dans mon dictionnaire. C’est sûrement de l’argot&nbsp;: demande à Mia ce que ça veut dire&nbsp;!</p>
       </div>
     </SheetFrame>

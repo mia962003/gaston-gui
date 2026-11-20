@@ -124,7 +124,7 @@ function RemoveAccount({ did, name, avatar }: { did: string; name: string; avata
     <SheetFrame footer={<><Btn kind="danger" onClick={go}>Retirer de mon fil</Btn><Btn kind="secondary" style={{ marginTop: 12 }} onClick={nav.closeSheet}>Annuler</Btn></>}>
       <div style={{ textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center' }}><Avatar name={name} src={avatar} did={did} size={64} /></div>
-        <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginTop: 16 }}>Retirer {name} de ton fil&nbsp;?</h2>
+        <h2 className="title" style={{ fontSize: 20, lineHeight: 1.2, marginTop: 16 }}>Retirer {name} de ton fil&nbsp;?</h2>
         <p className="ink2" style={{ marginTop: 8 }}>Tu ne verras plus ses posts dans Gaston. La synchronisation ne le remettra pas.</p>
       </div>
     </SheetFrame>
@@ -457,7 +457,7 @@ export function ArticlePage({ a }: { a: Article }) {
     <main className="page">
       <SubHeader title={s.name} onBack={nav.pop} />
       {a.themes[0] && <div style={{ display: 'flex', gap: 6, margin: '8px 0 20px' }}><Tag>{a.themes[0]}</Tag></div>}
-      <PressText text={a.title} heading className="h1" style={{ fontSize: 26, lineHeight: 1.25, whiteSpace: 'normal' }} />
+      <PressText text={a.title} heading className="h1" style={{ fontSize: 21, lineHeight: 1.25, whiteSpace: 'normal' }} />
       <p className="muted" style={{ fontSize: 15, marginTop: 12, paddingBottom: 20, borderBottom: '1px solid var(--line)' }}>{ago(a.date) === 'hier' ? 'Hier' : `Il y a ${ago(a.date)}`} · {Math.max(1, Math.round(words / 180))} min de lecture</p>
       {image && <img src={image} alt="" style={{ width: '100%', borderRadius: 18, marginTop: 24, aspectRatio: '16/10', objectFit: 'cover', background: 'var(--grey)' }} />}
       {full === null && [100, 92, 96, 60].map((w, i) => <div key={i} className="pulse" style={{ height: 14, width: `${w}%`, background: '#E3E8F4', borderRadius: 8, marginTop: i ? 12 : 28 }} />)}

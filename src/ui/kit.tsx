@@ -27,9 +27,9 @@ export function Card({ children, style }: { children: ReactNode; style?: CSSProp
 
 export function TabHeader({ title, sub }: { title: string; sub?: string }) {
   return (
-    <header style={{ marginBottom: 24 }}>
-      <div style={{ display: 'flex', alignItems: 'center', minHeight: 56 }}><h1 className="h1">{title}</h1></div>
-      {sub && <p className="muted" style={{ marginTop: -2 }}>{sub}</p>}
+    <header style={{ marginBottom: 24, paddingTop: 14 }}>
+      <h1 className="h1">{title}</h1>
+      {sub && <p className="muted" style={{ marginTop: 4 }}>{sub}</p>}
     </header>
   )
 }
@@ -61,7 +61,7 @@ export function SubHeader({ title, onBack }: { title: string; onBack: () => void
     <RevealHeader>
       <header style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <RoundBtn label="Retour" icon={ChevronLeft} onClick={onBack} />
-        <h2 className="title" style={{ fontSize: 22, flex: 1, textAlign: 'center' }}>{title}</h2>
+        <h2 className="title" style={{ fontSize: 18, flex: 1, textAlign: 'center' }}>{title}</h2>
         <span style={{ width: 44, flex: 'none' }} />
       </header>
     </RevealHeader>
@@ -130,7 +130,7 @@ export function StreakCard({ streak, week, todayIndex, style, celebrate }: { str
   return (
     <Card style={style}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-        <img src={croissant} alt="" style={{ width: 44 }} /><h2 className="h2">{title}</h2>
+        <img src={croissant} alt="" style={{ width: 36 }} /><h2 className="h2">{title}</h2>
       </div>
       <Week done={week} todayIndex={todayIndex} celebrate={celebrate} />
     </Card>

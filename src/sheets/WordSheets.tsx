@@ -37,7 +37,7 @@ export function FicheMot({ id }: { id: number }) {
       </div>
     }>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div className="title" style={{ fontSize: 32, lineHeight: 1.2 }}>{w.fr}</div><SpeakBtn text={w.fr} />
+        <div className="title" style={{ fontSize: 26, lineHeight: 1.2 }}>{w.fr}</div><SpeakBtn text={w.fr} />
       </div>
       {w.pos && <div style={{ marginTop: 2 }}><Pos size={16}>{w.pos}</Pos></div>}
       {(!w.srs || pack) && (
@@ -65,7 +65,7 @@ function DeleteWord({ word }: { word: Word }) {
     <SheetFrame footer={<><Btn kind="danger" onClick={del}>Supprimer</Btn><Btn kind="secondary" style={{ marginTop: 12 }} onClick={() => nav.openSheet(<FicheMot id={word.id!} />)}>Annuler</Btn></>}>
       <div style={{ textAlign: 'center' }}>
         <span style={{ width: 64, height: 64, borderRadius: 999, background: 'var(--red-bg)', color: 'var(--red)', display: 'inline-grid', placeItems: 'center' }}><Trash2 size={28} /></span>
-        <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginTop: 16 }}>Supprimer le mot <span style={{ whiteSpace: 'nowrap' }}>«&nbsp;{word.fr}&nbsp;»&nbsp;?</span></h2>
+        <h2 className="title" style={{ fontSize: 20, lineHeight: 1.2, marginTop: 16 }}>Supprimer le mot <span style={{ whiteSpace: 'nowrap' }}>«&nbsp;{word.fr}&nbsp;»&nbsp;?</span></h2>
         <p className="ink2" style={{ marginTop: 8 }}>Les progrès de révision liés à ce mot seront perdus. Tu devras ajouter le mot à nouveau.</p>
       </div>
     </SheetFrame>

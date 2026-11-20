@@ -2,9 +2,9 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Check, Plus, Search, Trash2 } from 'lucide-react'
 import panda from '../assets/panda.svg'
-import { Btn, Card, Pos, SpeakBtn, StreakCard, TabHeader, Translations } from '../ui/kit'
+import { Btn, Card, Pos, SpeakBtn, StreakCard, Translations } from '../ui/kit'
 import { db, defaultPackFor } from '../db'
-import { dayKey, dayMonth, greeting, streak, weekDone, weekIndex } from '../dates'
+import { dayKey, dayLong, greeting, streak, weekDone, weekIndex } from '../dates'
 import { SheetFrame, useNav } from '../nav'
 import { useWordOfTheDay } from '../motDuJour'
 import { PandaCard } from '../ui/PandaCard'
@@ -14,9 +14,9 @@ const SECONDS_PER_CARD = 15
 
 function Ring({ pct }: { pct: number }) {
   return (
-    <span style={{ width: 54, height: 54, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center',
+    <span style={{ width: 48, height: 48, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center',
       background: `conic-gradient(var(--navy) ${pct * 3.6}deg, rgba(25,51,158,.14) 0)` }}>
-      <span style={{ width: 42, height: 42, borderRadius: '50%', background: 'var(--t50)', display: 'grid', placeItems: 'center', fontSize: pct < 100 ? 14 : 11, lineHeight: 1, textBox: 'trim-both cap alphabetic', fontWeight: 700, color: 'var(--navy)', fontVariantNumeric: 'tabular-nums' }}>{pct}%</span>
+      <span style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--t50)', display: 'grid', placeItems: 'center', fontSize: pct < 100 ? 13 : 10.5, lineHeight: 1, textBox: 'trim-both cap alphabetic', fontWeight: 700, color: 'var(--navy)', fontVariantNumeric: 'tabular-nums' }}>{pct}%</span>
     </span>
   )
 }
@@ -31,7 +31,7 @@ function RemoveMot({ id, fr }: { id: number; fr: string }) {
     </>}>
       <div style={{ textAlign: 'center' }}>
         <span style={{ width: 64, height: 64, borderRadius: 999, background: 'var(--red-bg)', color: 'var(--red)', display: 'inline-grid', placeItems: 'center' }}><Trash2 size={28} /></span>
-        <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginTop: 16 }}>Retirer <span style={{ whiteSpace: 'nowrap' }}>«&nbsp;{fr}&nbsp;»&nbsp;?</span></h2>
+        <h2 className="title" style={{ fontSize: 20, lineHeight: 1.2, marginTop: 16 }}>Retirer <span style={{ whiteSpace: 'nowrap' }}>«&nbsp;{fr}&nbsp;»&nbsp;?</span></h2>
         <p className="ink2" style={{ marginTop: 8 }}>Ce mot est déjà dans tes révisions. Ses progrès seront perdus.</p>
       </div>
     </SheetFrame>
@@ -81,6 +81,8 @@ export function Accueil() {
   }
 
   let hero
+  // nothing to study: the search pill takes the shadow instead of the first card
+  const calm = !(q.total > 0)
   if (total === 0) {
     hero = <PandaCard title="Rien à réviser !" text="Lis des posts et des actus pour trouver de nouveaux mots, ou découvre les packs." />
   } else if (q.total > 0) {
@@ -90,8 +92,8 @@ export function Accueil() {
     const min = Math.max(1, Math.round((due * SECONDS_PER_CARD) / 60))
     hero = (
       <div style={{ position: 'relative', borderRadius: 28, padding: '24px 20px 20px', background: 'linear-gradient(160deg,#E2EAFF,#C4D4FF)', boxShadow: '0 8px 24px rgba(25,51,158,.1)' }}>
-        <img src={panda} alt="Gaston" style={{ position: 'absolute', right: 16, top: 12, width: 88 }} />
-        <h2 className="h2" style={{ fontSize: 24, paddingRight: 100 }}>Révision du jour</h2>
+        <img src={panda} alt="Gaston" style={{ position: 'absolute', right: 16, top: 12, width: 72 }} />
+        <h2 className="h2" style={{ fontSize: 20, paddingRight: 100 }}>Révision du jour</h2>
         <p style={{ color: 'var(--ink2)', margin: '6px 0 24px', paddingRight: 100 }}>{due} carte{due > 1 ? 's' : ''} · environ {min} min</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Ring pct={pct} /><Btn onClick={() => nav.push('Revision')}>{reviewed > 0 ? 'Continuer la révision' : 'Commencer la révision'}</Btn>
@@ -104,19 +106,23 @@ export function Accueil() {
 
   return (
     <main className="page">
-      <TabHeader title={greeting()} sub={dayMonth()} />
+      <header style={{ marginBottom: 18 }}>
+        <p className="muted" style={{ fontSize: 14, marginBottom: 3 }}>{dayLong()}</p>
+        <h1 className="h1">{greeting()}</h1>
+      </header>
       {hero}
       <StreakCard streak={streak(days)} week={weekDone(days)} todayIndex={weekIndex()} style={{ marginTop: 16 }} />
-      <button type="button" onClick={() => nav.push('NouveauMot')} className="card"
-        style={{ marginTop: 16, width: '100%', padding: 16, display: 'flex', alignItems: 'center', gap: 16, textAlign: 'left' }}>
-        <span style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--t50)', color: 'var(--navy)', display: 'grid', placeItems: 'center' }}><Search size={22} /></span>
+      <button type="button" onClick={() => nav.push('NouveauMot')}
+        style={{ marginTop: 14, width: '100%', height: 60, borderRadius: 999, background: '#fff', padding: '8px 8px 8px 20px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: 'var(--ink)',
+          boxShadow: `inset 0 0 0 1px var(--line)${calm ? ', 0 6px 16px rgba(25,51,158,.10)' : ''}` }}>
+        <Search size={22} color="var(--navy)" />
         <b style={{ flex: 1, fontWeight: 600 }}>Chercher un nouveau mot</b>
-        <span style={{ width: 36, height: 36, borderRadius: 999, background: 'var(--navy)', color: '#fff', display: 'grid', placeItems: 'center' }}><ArrowRight size={18} /></span>
+        <span style={{ width: 44, height: 44, borderRadius: 999, background: 'var(--navy)', color: '#fff', display: 'grid', placeItems: 'center', flex: 'none' }}><ArrowRight size={20} /></span>
       </button>
       {motDuJour && <div ref={anchor}><Card style={{ marginTop: 16 }}>
-        <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)', marginBottom: 2 }}>Le mot du jour</p>
+        <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)', marginBottom: -6 }}>Le mot du jour</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div className="title" style={{ fontSize: 30, lineHeight: 1.15, color: 'var(--blue)' }}>{motDuJour.fr}</div>
+          <div className="title" style={{ fontSize: 25, lineHeight: 1.15, color: 'var(--blue)' }}>{motDuJour.fr}</div>
           <SpeakBtn text={motDuJour.fr} />
         </div>
         {motDuJour.pos && <div style={{ marginTop: 4 }}><Pos>{motDuJour.pos}</Pos></div>}

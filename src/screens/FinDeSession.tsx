@@ -31,7 +31,7 @@ export function FinDeSession({ res }: { res: SessionResult }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)' }}>
               {RATINGS.map((r, i) => (
                 <div key={r.grade} style={{ textAlign: 'center', borderLeft: i ? '1px solid var(--line)' : undefined }}>
-                  <b className="title" style={{ fontSize: 22, color: r.color }}>{res.counts[r.grade] ?? 0}</b>
+                  <b className="title" style={{ fontSize: 18, color: r.color }}>{res.counts[r.grade] ?? 0}</b>
                   <div style={{ fontSize: 13, color: 'var(--muted)' }}>{r.label}</div>
                 </div>
               ))}

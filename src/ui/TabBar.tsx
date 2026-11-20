@@ -8,8 +8,8 @@ export function TabBar({ active, onChange, due }: { active: Tab; onChange: (t: T
     <nav className="tabbar" aria-label="Navigation">
       {TABS.map(([name, Icon]) => (
         <button key={name} type="button" className={`tab ${active === name ? 'on' : ''}`} aria-current={active === name ? 'page' : undefined} onClick={() => onChange(name)}>
-          <Icon size={22} strokeWidth={1.8} />{name}
-          {name === 'Cartes' && due > 0 && <span className="badge">{due > 99 ? '99+' : due}</span>}
+          <Icon size={21} strokeWidth={active === name ? 2.5 : 1.7} />{name}
+          {name === 'Cartes' && due > 0 && <span className="badge"><span>{due > 99 ? '99+' : due}</span></span>}
         </button>
       ))}
     </nav>

@@ -83,7 +83,7 @@ export function Guide({ setTab, onClose }: { setTab: (t: Tab) => void; onClose: 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
           {last ? <span /> : <button type="button" onClick={onClose} style={{ height: 44, fontSize: 15, fontWeight: 600, color: 'var(--ink2)' }}>Passer</button>}
           <button type="button" onClick={() => (last ? onClose() : setK(k + 1))}
-            style={{ height: 44, padding: '0 20px', borderRadius: 999, background: 'var(--navy)', color: '#fff', fontSize: 15, fontWeight: 600 }}>{last ? 'C’est parti' : 'Suivant'}</button>
+            style={{ height: 48, padding: '0 20px', borderRadius: 999, background: 'var(--navy)', color: '#fff', fontSize: 15, fontWeight: 600 }}>{last ? 'C’est parti' : 'Suivant'}</button>
         </div>
       </div>
     </div>

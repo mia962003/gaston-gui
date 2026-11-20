@@ -73,7 +73,7 @@ function RestoreSheet({ backup }: { backup: Backup }) {
     <SheetFrame footer={<><Btn onClick={go}>Restaurer</Btn><Btn kind="secondary" style={{ marginTop: 12 }} onClick={nav.closeSheet}>Annuler</Btn></>}>
       <div style={{ textAlign: 'center' }}>
         <span style={{ width: 64, height: 64, borderRadius: 999, background: 'var(--t50)', color: 'var(--navy)', display: 'inline-grid', placeItems: 'center' }}><Upload size={28} /></span>
-        <h2 className="title" style={{ fontSize: 24, lineHeight: 1.2, marginTop: 16 }}>Restaurer cette sauvegarde&nbsp;?</h2>
+        <h2 className="title" style={{ fontSize: 20, lineHeight: 1.2, marginTop: 16 }}>Restaurer cette sauvegarde&nbsp;?</h2>
         <p className="ink2" style={{ marginTop: 8 }}>Elle date du {date} et contient {motsLabel(backup.words.length)}. Tout ce qui est dans Gaston maintenant sera remplacé.</p>
       </div>
     </SheetFrame>
