@@ -136,9 +136,12 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
     return <ChoosePack title={fr.trim() ? `Choisir un pack pour «\u00a0${fr.trim()}\u00a0»` : undefined} selected={packId} onBack={() => setView('form')} onPick={id => { setPackId(id); setPackTouched(true); setView('form') }} />
   }
 
-  const ready = fr.trim() && pt.trim() && !dup
+  // a translation in at least one language; checked when he taps the button
+  const [missing, setMissing] = useState(false)
+  const ready = fr.trim() && !dup
   const save = async () => {
     if (!ready) return
+    if (!pt.trim() && !en.trim()) { setMissing(true); return }
     const data = { fr: fr.trim(), pt: pt.trim(), en: en.trim(), example: example.trim() || undefined, packId }
     if (editing) {
       await db.words.update(word!.id!, data)
@@ -163,8 +166,10 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
         <Field label="Mot ou expression" value={fr} onChange={onFr} placeholder="la grasse matinée" error={!!dup}>
           {dup && <Err action={<button type="button" onClick={() => nav.openSheet(<FicheMot id={dup.id!} />)} style={{ fontSize: 14, fontWeight: 600, color: 'var(--navy)', flex: 'none' }}>Voir le mot</button>}>Ce mot est déjà dans tes cartes.</Err>}
         </Field>
-        <Field label="Portugais" lang="PT" value={pt} onChange={setPt} placeholder="ex. dormir até tarde" />
-        <Field label="Anglais" lang="EN" value={en} onChange={setEn} placeholder="ex. a lie-in" optional />
+        <Field label="Portugais" lang="PT" value={pt} onChange={v => { setPt(v); setMissing(false) }} placeholder="ex. dormir até tarde" error={missing} />
+        <Field label="Anglais" lang="EN" value={en} onChange={v => { setEn(v); setMissing(false) }} placeholder="ex. a lie-in" error={missing}>
+          {missing && <Err>Remplis au moins l’un des deux.</Err>}
+        </Field>
         <Field label="Exemple" value={example} onChange={setExample} placeholder="Une phrase où tu l’as vu" optional />
         <PackSelect packId={packId} optional={!editing} onOpen={() => setView('pack')} />
       </div>
