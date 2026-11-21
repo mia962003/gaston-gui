@@ -12,6 +12,23 @@ import { useQueue } from '../queue'
 
 const SECONDS_PER_CARD = 15
 
+// one line, always: the text shrinks a little when the numbers get long (3 digits of cards, 2 of minutes)
+function FitLine({ children, style }: { children: string; style: React.CSSProperties }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => {
+      el.style.fontSize = '16px'
+      if (el.scrollWidth > el.clientWidth) el.style.fontSize = `${Math.floor(16 * el.clientWidth / el.scrollWidth * 10) / 10}px`
+    }
+    fit()
+    const ro = new ResizeObserver(fit); ro.observe(el)
+    return () => ro.disconnect()
+  }, [children])
+  return <p ref={ref} style={{ ...style, whiteSpace: 'nowrap', overflow: 'hidden' }}>{children}</p>
+}
+
 function Ring({ pct }: { pct: number }) {
   return (
     <span style={{ width: 48, height: 48, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center',
@@ -94,7 +111,7 @@ export function Accueil() {
       <div style={{ position: 'relative', borderRadius: 28, padding: '24px 20px 20px', background: 'linear-gradient(160deg,#E2EAFF,#C4D4FF)', boxShadow: '0 8px 24px rgba(25,51,158,.1)' }}>
         <img src={panda} alt="Gaston" style={{ position: 'absolute', right: 24, top: -20, width: 113, transform: 'rotate(2deg)' }} />
         <h2 className="h2" style={{ fontSize: 20, paddingRight: 130 }}>Révision du jour</h2>
-        <p style={{ color: 'var(--ink2)', margin: '4px 0 24px', paddingRight: 120 }}>{due} carte{due > 1 ? 's' : ''} · environ {min} min</p>
+        <FitLine style={{ color: 'var(--ink2)', margin: '4px 0 24px', marginRight: 120 }}>{`${due} carte${due > 1 ? 's' : ''} · environ ${min} min`}</FitLine>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Ring pct={pct} /><Btn onClick={() => nav.push('Revision')}>{reviewed > 0 ? 'Continuer la révision' : 'Commencer la révision'}</Btn>
         </div>
