@@ -44,7 +44,7 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
   }, [])
   const pop = useCallback(() => {
     setStack(s => s.length ? s.map((r, i) => i === s.length - 1 ? { ...r, leaving: true } : r) : s)
-    window.setTimeout(() => setStack(s => s.filter(r => !r.leaving)), 280)
+    window.setTimeout(() => setStack(s => s.filter(r => !r.leaving)), 300)
   }, [])
   const replace = useCallback((name: string, props?: Record<string, unknown>) => {
     setStack(s => [...s.slice(0, -1), { name, props, key: ++seq.current }])
@@ -67,8 +67,8 @@ export function NavProvider({ children, renderRoute }: { children: (tabContent: 
     <Ctx.Provider value={nav}>
       {children(
         <>
-          {stack.map(r => (
-            <div key={r.key} className={`layer ${r.leaving ? 'push-out' : 'push-in'}`} style={{ zIndex: 35, animation: r.leaving ? 'push-out .28s ease-in both' : undefined }}
+          {stack.map((r, i) => (
+            <div key={r.key} className={`layer page-layer ${r.leaving ? 'push-out' : 'push-in'} ${stack.slice(i + 1).some(x => !x.leaving) ? 'under' : ''}`} style={{ zIndex: 35, animation: r.leaving ? 'push-out .3s var(--ease-out) both' : undefined }}
               // once the page has slid in, drop the animation: a finished slide would otherwise keep bars like "Déplacer" from staying at the bottom
               onAnimationEnd={e => { if (e.target === e.currentTarget && !r.leaving) e.currentTarget.style.animation = 'none' }}>{renderRoute(r)}</div>
           ))}

@@ -49,17 +49,17 @@ function Field({ q, setQ }: { q: string; setQ: (v: string) => void }) {
     }
   }
   return (
-    <div style={{ margin: '4px 2px 0', height: 58, borderRadius: 999, background: '#fff', boxShadow: '0 0 0 2px var(--blue)', display: 'flex', alignItems: 'center', gap: 12, padding: '0 8px 0 16px' }}>
-      <Search size={20} color="var(--navy)" />
+    <label className={`searchbar ${q ? 'on' : ''}`} style={{ margin: '4px 2px 0' }}>
+      <Search size={20} />
       <input ref={ref} type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher un nouveau mot" aria-label="Chercher un nouveau mot"
-        autoCapitalize="none" autoComplete="off" spellCheck={false} enterKeyHint="search" style={{ flex: 1, minWidth: 0, height: '100%', fontSize: 17, outline: 'none' }} />
+        autoCapitalize="none" autoComplete="off" spellCheck={false} enterKeyHint="search" style={{ flex: 1, minWidth: 0, height: '100%', fontSize: 16, color: 'var(--ink)', outline: 'none' }} />
       {Recognition && !voiceBroken && (
         <button type="button" aria-label={listening ? 'Arrêter la dictée' : 'Dire un mot'} aria-pressed={listening} onClick={toggle} className={listening ? 'pulse' : undefined}
-          style={{ width: 42, height: 42, borderRadius: 999, background: listening ? 'var(--navy)' : 'var(--t50)', color: listening ? '#fff' : 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none', transition: 'background .2s' }}>
+          style={{ width: 40, height: 40, borderRadius: 999, background: listening ? 'var(--navy)' : 'var(--t50)', color: listening ? '#fff' : 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none', transition: 'background .2s' }}>
           <Mic size={20} />
         </button>
       )}
-    </div>
+    </label>
   )
 }
 

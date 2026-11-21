@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { Tab } from './nav'
 import { NavProvider, useNav, type Route } from './nav'
 import { ensureStarterPacks, getSettings, keepDataSafe } from './db'
 import { syncReminder } from './reminders'
@@ -32,22 +33,31 @@ function renderRoute(r: Route) {
   }
 }
 
+const TABS: Tab[] = ['Accueil', 'Lire', 'Mots', 'Cartes', 'Profil']
+function tabContent(t: Tab) {
+  switch (t) {
+    case 'Accueil': return <Accueil />
+    case 'Lire': return <Lire />
+    case 'Mots': return <Mots />
+    case 'Cartes': return <Cartes />
+    case 'Profil': return <Profil />
+  }
+}
+
 function Shell({ overlays, firstRun }: { overlays: React.ReactNode; firstRun: boolean }) {
   const nav = useNav()
   // the guide runs once, right after onboarding
   useEffect(() => { if (firstRun) nav.setGuide(true) }, [firstRun]) // eslint-disable-line react-hooks/exhaustive-deps
   const q = useQueue()
-  let content
-  switch (nav.tab) {
-    case 'Accueil': content = <Accueil />; break
-    case 'Lire': content = <Lire />; break
-    case 'Mots': content = <Mots />; break
-    case 'Cartes': content = <Cartes />; break
-    case 'Profil': content = <Profil />; break
-  }
+  // tabs stay mounted once visited, so switching back shows them at once, already filled
+  const seen = useRef(new Set<Tab>())
+  seen.current.add(nav.tab)
+  const covered = nav.stack.some(r => !r.leaving)
   return (
     <>
-      <div className="layer" key={nav.tab}>{content}</div>
+      {TABS.filter(t => seen.current.has(t)).map(t => (
+        <div key={t} className={`layer tab-layer ${covered ? 'under' : ''}`} style={t === nav.tab ? undefined : { display: 'none' }}>{tabContent(t)}</div>
+      ))}
       {nav.tab === 'Mots' && <MotsFab />}
       {!nav.tabsHidden && <TabBar active={nav.tab} onChange={nav.setTab} due={q?.total ?? 0} />}
       {nav.guide && <Guide setTab={nav.setTab} onClose={() => { nav.setGuide(false); nav.setTab('Accueil') }} />}

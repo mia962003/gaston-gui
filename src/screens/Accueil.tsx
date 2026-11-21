@@ -2,9 +2,9 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, Check, Plus, Search, Trash2 } from 'lucide-react'
 import panda from '../assets/panda.svg'
-import { Btn, Card, Pos, SpeakBtn, StreakCard, Translations } from '../ui/kit'
+import { Btn, Card, Pos, SpeakBtn, StreakCard, TabHeader, Translations } from '../ui/kit'
 import { db, defaultPackFor } from '../db'
-import { dayKey, dayLong, greeting, streak, weekDone, weekIndex } from '../dates'
+import { dayKey, dayMonth, greeting, streak, weekDone, weekIndex } from '../dates'
 import { SheetFrame, useNav } from '../nav'
 import { useWordOfTheDay } from '../motDuJour'
 import { PandaCard } from '../ui/PandaCard'
@@ -92,9 +92,9 @@ export function Accueil() {
     const min = Math.max(1, Math.round((due * SECONDS_PER_CARD) / 60))
     hero = (
       <div style={{ position: 'relative', borderRadius: 28, padding: '24px 20px 20px', background: 'linear-gradient(160deg,#E2EAFF,#C4D4FF)', boxShadow: '0 8px 24px rgba(25,51,158,.1)' }}>
-        <img src={panda} alt="Gaston" style={{ position: 'absolute', right: 16, top: 12, width: 72 }} />
-        <h2 className="h2" style={{ fontSize: 20, paddingRight: 100 }}>Révision du jour</h2>
-        <p style={{ color: 'var(--ink2)', margin: '6px 0 24px', paddingRight: 100 }}>{due} carte{due > 1 ? 's' : ''} · environ {min} min</p>
+        <img src={panda} alt="Gaston" style={{ position: 'absolute', right: 24, top: -20, width: 113, transform: 'rotate(2deg)' }} />
+        <h2 className="h2" style={{ fontSize: 20, paddingRight: 130 }}>Révision du jour</h2>
+        <p style={{ color: 'var(--ink2)', margin: '4px 0 24px', paddingRight: 120 }}>{due} carte{due > 1 ? 's' : ''} · environ {min} min</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Ring pct={pct} /><Btn onClick={() => nav.push('Revision')}>{reviewed > 0 ? 'Continuer la révision' : 'Commencer la révision'}</Btn>
         </div>
@@ -106,10 +106,7 @@ export function Accueil() {
 
   return (
     <main className="page">
-      <header style={{ marginBottom: 18 }}>
-        <p className="muted" style={{ fontSize: 14, marginBottom: 3 }}>{dayLong()}</p>
-        <h1 className="h1">{greeting()}</h1>
-      </header>
+      <TabHeader title={greeting()} sub={dayMonth()} />
       {hero}
       <StreakCard streak={streak(days)} week={weekDone(days)} todayIndex={weekIndex()} style={{ marginTop: 16 }} />
       <button type="button" onClick={() => nav.push('NouveauMot')}

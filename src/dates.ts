@@ -17,12 +17,6 @@ export function dayMonth(d = new Date()) {
   return appDay(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 }
 
-// "Vendredi 20 novembre"
-export function dayLong(d = new Date()) {
-  const s = appDay(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
 // "Bon lundi !"
 export function greeting(d = new Date()) {
   return `Bon ${appDay(d).toLocaleDateString('fr-FR', { weekday: 'long' })}\u00a0!`

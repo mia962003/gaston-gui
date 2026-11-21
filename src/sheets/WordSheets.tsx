@@ -85,7 +85,7 @@ function Field({ label, value, onChange, placeholder, lang, optional, error, chi
       </span>
       <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} autoFocus={autoFocus}
         autoCapitalize="none" autoComplete="off" spellCheck={false}
-        style={{ display: 'block', width: '100%', marginTop: 8, height: 50, borderRadius: 14, background: error ? '#fff' : 'var(--t50)', padding: '0 14px', fontSize: 16, outline: 'none',
+        style={{ display: 'block', width: '100%', marginTop: 8, height: 48, borderRadius: 14, background: error ? '#fff' : 'var(--t50)', padding: '0 14px', fontSize: 16, outline: 'none',
           boxShadow: error ? '0 0 0 2px var(--red)' : undefined }} />
       {children}
     </label>
@@ -99,7 +99,7 @@ function PackSelect({ packId, onOpen, optional }: { packId: string | null; onOpe
       <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <b style={{ fontWeight: 600, fontSize: 15 }}>Pack</b>{optional && <span style={{ fontSize: 13, color: 'var(--muted)' }}>facultatif</span>}
       </span>
-      <button type="button" onClick={onOpen} style={{ width: '100%', marginTop: 8, height: 50, borderRadius: 14, background: 'var(--t50)', padding: '0 14px', display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left' }}>
+      <button type="button" onClick={onOpen} style={{ width: '100%', marginTop: 8, height: 48, borderRadius: 14, background: 'var(--t50)', padding: '0 14px', display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left' }}>
         <Folder size={18} color="var(--navy)" /><span style={{ flex: 1, fontWeight: 500, color: pack ? 'var(--ink)' : 'var(--muted)' }}>{pack?.name ?? 'Aucun pack'}</span><ChevronDown size={18} color="var(--muted)" />
       </button>
     </div>
@@ -228,7 +228,7 @@ export function CreatePack({ onDone, pack }: { onDone: (id: string | null) => vo
     <SheetFrame title={pack ? 'Renommer le pack' : 'Créer un pack'} footer={<Btn kind={ready ? 'primary' : 'disabled'} onClick={create}>{pack ? 'Enregistrer' : 'Créer le pack'}</Btn>}>
       <label style={{ display: 'block' }}>
         <b style={{ fontWeight: 600, fontSize: 15 }}>Nom</b>
-        <span style={{ marginTop: 8, height: 50, borderRadius: 14, background: taken ? '#fff' : 'var(--t50)', padding: '0 14px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: taken ? '0 0 0 2px var(--red)' : undefined }}>
+        <span style={{ marginTop: 8, height: 48, borderRadius: 14, background: taken ? '#fff' : 'var(--t50)', padding: '0 14px', display: 'flex', alignItems: 'center', gap: 8, boxShadow: taken ? '0 0 0 2px var(--red)' : undefined }}>
           <input value={name} maxLength={MAX_PACK_NAME} onChange={e => setName(e.target.value)} autoFocus placeholder="Verbes du match"
             style={{ flex: 1, minWidth: 0, height: '100%', fontSize: 16, fontWeight: 500, outline: 'none' }} />
           <span style={{ fontSize: 13, color: 'var(--muted)' }}>{name.length}/{MAX_PACK_NAME}</span>

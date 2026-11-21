@@ -171,7 +171,7 @@ export function Cartes() {
 
   return (
     <main className="page">
-      <TabHeader title="Cartes" sub={motsLabel(total)} />
+      <TabHeader title="Cartes" sub={q.total > 0 ? `${q.total} carte${q.total > 1 ? 's' : ''} à réviser` : started ? 'Révisions faites pour aujourd’hui' : 'Rien à réviser pour aujourd’hui'} />
       {hero}
       <div data-guide="packs">
       <SecHead title="Mes packs" />

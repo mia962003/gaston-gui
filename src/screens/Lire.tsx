@@ -24,11 +24,11 @@ function Avatar({ name, src, did, size = 40 }: { name: string; src?: string; did
 
 function Segmented({ value, onChange }: { value: Seg; onChange: (s: Seg) => void }) {
   return (
-    <div role="tablist" style={{ position: 'relative', display: 'grid', gridTemplateColumns: '1fr 1fr', padding: 4, borderRadius: 16, background: 'var(--t100)', marginBottom: 20 }}>
-      <span aria-hidden="true" style={{ position: 'absolute', top: 4, bottom: 4, left: 4, width: 'calc(50% - 4px)', borderRadius: 12, background: '#fff', boxShadow: '0 1px 3px rgba(25,51,158,.1)', transform: value === 'Actus' ? 'translateX(100%)' : 'none', transition: 'transform .3s var(--ease)' }} />
+    <div role="tablist" style={{ position: 'relative', display: 'grid', gridTemplateColumns: '1fr 1fr', padding: 4, borderRadius: 999, background: 'var(--t100)', marginBottom: 20 }}>
+      <span aria-hidden="true" style={{ position: 'absolute', top: 4, bottom: 4, left: 4, width: 'calc(50% - 4px)', borderRadius: 999, background: '#fff', boxShadow: '0 1px 3px rgba(25,51,158,.1)', transform: value === 'Actus' ? 'translateX(100%)' : 'none', transition: 'transform .3s var(--ease)' }} />
       {(['Posts', 'Actus'] as Seg[]).map(s => (
         <button key={s} type="button" role="tab" aria-selected={value === s} onClick={() => onChange(s)}
-          style={{ position: 'relative', height: 40, borderRadius: 12, fontSize: 15, fontWeight: 600, color: value === s ? 'var(--ink)' : 'var(--muted)', transition: 'color .2s' }}>{s}</button>
+          style={{ position: 'relative', height: 40, borderRadius: 999, fontSize: 15, fontWeight: 600, color: value === s ? 'var(--ink)' : 'var(--muted)', transition: 'color .2s' }}>{s}</button>
       ))}
     </div>
   )
@@ -50,7 +50,7 @@ function BarRow({ left, right }: { left: string; right?: ReactNode }) {
   return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}><span style={{ color: 'var(--muted)', fontSize: 15 }}>{left}</span>{right}</div>
 }
 const ghost = (label: string, onClick: () => void) => (
-  <button type="button" onClick={onClick} style={{ height: 40, padding: '0 14px', borderRadius: 12, background: '#fff', boxShadow: 'inset 0 0 0 1px var(--line)', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--ink2)' }}>
+  <button type="button" onClick={onClick} style={{ height: 48, padding: '0 18px', borderRadius: 999, background: '#fff', boxShadow: 'inset 0 0 0 1px var(--line)', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--ink2)' }}>
     <ListFilter size={18} />{label}
   </button>
 )
@@ -281,12 +281,10 @@ export function Lire() {
   const refresh = () => { if (!busy) { setBusy(true); setTick(t => t + 1) } }
   return (
     <main style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', padding: 'var(--top) 20px calc(106px + var(--bottom))' }}>
-      <header style={{ marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 }}>
-          <h1 className="h1">Lire</h1>
-          <button type="button" aria-label="Actualiser" onClick={refresh} className="round"><RefreshCw size={20} className={busy ? 'spin' : undefined} /></button>
-        </div>
-        <p className="muted" style={{ marginTop: -2 }}>Des posts et des articles en français</p>
+      <header style={{ position: 'relative', marginBottom: 24, paddingTop: 14 }}>
+        <h1 className="h1">Lire</h1>
+        <p className="muted" style={{ marginTop: 4 }}>Des posts et des articles en français</p>
+        <button type="button" aria-label="Actualiser" onClick={refresh} className="round" style={{ position: 'absolute', right: 0, top: 6 }}><RefreshCw size={20} className={busy ? 'spin' : undefined} /></button>
       </header>
       <Segmented value={seg} onChange={change} />
       <Tip />
