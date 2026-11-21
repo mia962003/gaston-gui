@@ -111,7 +111,7 @@ export function Accueil() {
       <div style={{ position: 'relative', borderRadius: 28, padding: '24px 20px 20px', background: 'linear-gradient(160deg,#E2EAFF,#C4D4FF)', boxShadow: '0 8px 24px rgba(25,51,158,.1)' }}>
         <img src={panda} alt="Gaston" style={{ position: 'absolute', right: 24, top: -20, width: 113, transform: 'rotate(2deg)' }} />
         <h2 className="h2" style={{ fontSize: 20, paddingRight: 130 }}>Révision du jour</h2>
-        <FitLine style={{ color: 'var(--ink2)', margin: '4px 0 24px', marginRight: 120 }}>{`${due} carte${due > 1 ? 's' : ''} · environ ${min} min`}</FitLine>
+        <FitLine style={{ color: 'var(--ink2)', margin: '4px 0 24px', marginRight: 120 }}>{`${due} carte${due > 1 ? 's' : ''} · environ ${min}m`}</FitLine>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Ring pct={pct} /><Btn onClick={() => nav.push('Revision')}>{reviewed > 0 ? 'Continuer la révision' : 'Commencer la révision'}</Btn>
         </div>
