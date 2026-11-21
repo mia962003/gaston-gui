@@ -38,12 +38,10 @@ function Empty({ icon, title, text, cta }: { icon: 'panda' | 'search'; title: st
 }
 
 export function SearchBar({ q, setQ }: { q: string; setQ: (v: string) => void }) {
-  const [focus, setFocus] = useState(false)
-  const on = focus || !!q
   return (
-    <label style={{ height: 52, borderRadius: 999, background: '#fff', boxShadow: on ? '0 0 0 2px var(--blue)' : 'inset 0 0 0 1px var(--line)', display: 'flex', alignItems: 'center', gap: 12, padding: '0 8px 0 16px', color: on ? 'var(--navy)' : 'var(--muted)' }}>
+    <label className={`searchbar ${q ? 'on' : ''}`}>
       <Search size={20} />
-      <input type="search" value={q} onChange={e => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+      <input type="search" value={q} onChange={e => setQ(e.target.value)}
         placeholder="Chercher un mot" aria-label="Chercher un mot" autoCapitalize="none" autoComplete="off" spellCheck={false}
         style={{ flex: 1, minWidth: 0, height: '100%', fontSize: 16, color: 'var(--ink)', outline: 'none' }} />
       {q && <button type="button" aria-label="Effacer" onClick={() => setQ('')} style={{ width: 36, height: 36, display: 'grid', placeItems: 'center', color: 'var(--muted)' }}><X size={18} /></button>}
@@ -138,7 +136,7 @@ export function Mots() {
   const toolbar = (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '16px 0 12px' }}>
       <span style={{ color: 'var(--muted)', fontSize: 15 }}>{SORT_LABEL[sort]}{filtered ? ' · filtré' : ''}</span>
-      <button type="button" onClick={openFilter} style={{ height: 40, padding: '0 14px', borderRadius: 12, background: '#fff', boxShadow: filtered ? 'inset 0 0 0 1.5px var(--blue)' : 'inset 0 0 0 1px var(--line)', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: filtered ? 'var(--navy)' : 'var(--ink2)' }}>
+      <button type="button" onClick={openFilter} style={{ height: 48, padding: '0 18px', borderRadius: 999, background: '#fff', boxShadow: filtered ? 'inset 0 0 0 1.5px var(--blue)' : 'inset 0 0 0 1px var(--line)', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: filtered ? 'var(--navy)' : 'var(--ink2)' }}>
         <ListFilter size={18} />Trier et filtrer
       </button>
     </div>

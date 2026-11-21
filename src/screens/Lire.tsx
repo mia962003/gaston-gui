@@ -50,7 +50,7 @@ function BarRow({ left, right }: { left: string; right?: ReactNode }) {
   return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}><span style={{ color: 'var(--muted)', fontSize: 15 }}>{left}</span>{right}</div>
 }
 const ghost = (label: string, onClick: () => void) => (
-  <button type="button" onClick={onClick} style={{ height: 40, padding: '0 14px', borderRadius: 12, background: '#fff', boxShadow: 'inset 0 0 0 1px var(--line)', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--ink2)' }}>
+  <button type="button" onClick={onClick} style={{ height: 48, padding: '0 18px', borderRadius: 999, background: '#fff', boxShadow: 'inset 0 0 0 1px var(--line)', display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--ink2)' }}>
     <ListFilter size={18} />{label}
   </button>
 )
