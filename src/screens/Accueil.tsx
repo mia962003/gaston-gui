@@ -92,9 +92,9 @@ export function Accueil() {
     const min = Math.max(1, Math.round((due * SECONDS_PER_CARD) / 60))
     hero = (
       <div style={{ position: 'relative', borderRadius: 28, padding: '24px 20px 20px', background: 'linear-gradient(160deg,#E2EAFF,#C4D4FF)', boxShadow: '0 8px 24px rgba(25,51,158,.1)' }}>
-        <img src={panda} alt="Gaston" style={{ position: 'absolute', right: 30, top: 10, width: 84 }} />
-        <h2 className="h2" style={{ fontSize: 20, paddingRight: 110 }}>Révision du jour</h2>
-        <p style={{ color: 'var(--ink2)', margin: '4px 0 24px', paddingRight: 110 }}>{due} carte{due > 1 ? 's' : ''} · environ {min} min</p>
+        <img src={panda} alt="Gaston" style={{ position: 'absolute', right: 24, top: -20, width: 113, transform: 'rotate(2deg)' }} />
+        <h2 className="h2" style={{ fontSize: 20, paddingRight: 130 }}>Révision du jour</h2>
+        <p style={{ color: 'var(--ink2)', margin: '4px 0 24px', paddingRight: 120 }}>{due} carte{due > 1 ? 's' : ''} · environ {min} min</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Ring pct={pct} /><Btn onClick={() => nav.push('Revision')}>{reviewed > 0 ? 'Continuer la révision' : 'Commencer la révision'}</Btn>
         </div>
@@ -110,11 +110,11 @@ export function Accueil() {
       {hero}
       <StreakCard streak={streak(days)} week={weekDone(days)} todayIndex={weekIndex()} style={{ marginTop: 16 }} />
       <button type="button" onClick={() => nav.push('NouveauMot')}
-        style={{ marginTop: 14, width: '100%', height: 48, borderRadius: 999, background: '#fff', padding: '0 6px 0 16px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: 'var(--ink)',
+        style={{ marginTop: 14, width: '100%', height: 60, borderRadius: 999, background: '#fff', padding: '8px 8px 8px 20px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', color: 'var(--ink)',
           boxShadow: `inset 0 0 0 1px var(--line)${calm ? ', 0 6px 16px rgba(25,51,158,.10)' : ''}` }}>
-        <Search size={20} color="var(--navy)" />
+        <Search size={22} color="var(--navy)" />
         <b style={{ flex: 1, fontWeight: 600 }}>Chercher un nouveau mot</b>
-        <span style={{ width: 36, height: 36, borderRadius: 999, background: 'var(--navy)', color: '#fff', display: 'grid', placeItems: 'center', flex: 'none' }}><ArrowRight size={18} /></span>
+        <span style={{ width: 44, height: 44, borderRadius: 999, background: 'var(--navy)', color: '#fff', display: 'grid', placeItems: 'center', flex: 'none' }}><ArrowRight size={20} /></span>
       </button>
       {motDuJour && <div ref={anchor}><Card style={{ marginTop: 16 }}>
         <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)', marginBottom: -6 }}>Le mot du jour</p>

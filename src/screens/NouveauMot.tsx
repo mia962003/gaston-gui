@@ -55,7 +55,7 @@ function Field({ q, setQ }: { q: string; setQ: (v: string) => void }) {
         autoCapitalize="none" autoComplete="off" spellCheck={false} enterKeyHint="search" style={{ flex: 1, minWidth: 0, height: '100%', fontSize: 16, color: 'var(--ink)', outline: 'none' }} />
       {Recognition && !voiceBroken && (
         <button type="button" aria-label={listening ? 'Arrêter la dictée' : 'Dire un mot'} aria-pressed={listening} onClick={toggle} className={listening ? 'pulse' : undefined}
-          style={{ width: 36, height: 36, borderRadius: 999, background: listening ? 'var(--navy)' : 'var(--t50)', color: listening ? '#fff' : 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none', transition: 'background .2s' }}>
+          style={{ width: 40, height: 40, borderRadius: 999, background: listening ? 'var(--navy)' : 'var(--t50)', color: listening ? '#fff' : 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none', transition: 'background .2s' }}>
           <Mic size={20} />
         </button>
       )}
