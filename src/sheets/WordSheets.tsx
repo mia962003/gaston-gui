@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { exampleFor } from '../examples'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, CircleAlert, CircleDashed, Folder, Pencil, Plus, Trash2 } from 'lucide-react'
 import { db, defaultPackFor, wordKey, type Pack, type Word } from '../db'
@@ -142,7 +143,8 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
   const save = async () => {
     if (!ready) return
     if (!pt.trim() && !en.trim()) { setMissing(true); return }
-    const data = { fr: fr.trim(), pt: pt.trim(), en: en.trim(), example: example.trim() || undefined, packId }
+    // no sentence typed: Gaston finds one (his own lists, then the dictionary)
+    const data = { fr: fr.trim(), pt: pt.trim(), en: en.trim(), example: example.trim() || (editing && word?.example ? undefined : await exampleFor(fr.trim())) || undefined, packId }
     if (editing) {
       await db.words.update(word!.id!, data)
       nav.openSheet(<FicheMot id={word!.id!} />)

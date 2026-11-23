@@ -2,7 +2,7 @@
 // It's split into small files by the first two letters (public/dict/ch.json...), downloaded when needed and kept for offline use.
 
 export interface Meaning { l: string; pt: string[]; en: string[]; x?: string }
-export interface Lemma { w: string; p: string; m: Meaning[]; a?: string; i?: string }
+export interface Lemma { w: string; p: string; m: Meaning[]; a?: string; i?: string; b?: string } // b: a sentence borrowed for the card when Wiktionary has none (scripts/dict/borrow.py)
 export interface Form { w: string; of: string; t: string }
 type Entry = Lemma | Form
 export const isForm = (e: Entry): e is Form => 'of' in e

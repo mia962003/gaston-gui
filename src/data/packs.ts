@@ -1,7 +1,7 @@
 import raw from './packs.json'
 import type { Tone } from '../ui/packIcons'
 
-export interface PackWord { fr: string; pos: string; pt: string; en: string }
+export interface PackWord { fr: string; pos: string; pt: string; en: string; example?: string }
 export interface GastonPack { id: string; name: string; description: string; words: PackWord[] }
 
 // Gaston's packs, built from Packs-de-Gaston.xlsx (one tab per pack)

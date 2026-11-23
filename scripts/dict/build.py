@@ -189,3 +189,7 @@ json.dump({'stats': stats, 'pos': pos_count.most_common(60), 'form_tags': tag_co
            'translation_langs': tr_langs.most_common(15), 'keys': keys_seen.most_common(40)},
           open(f'{REPORT}/stats.json', 'w'), ensure_ascii=False, indent=1)
 print(dict(stats))
+
+# every word gets a sentence for its card (see borrow.py)
+import subprocess, sys
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'borrow.py'), OUT], check=True)
