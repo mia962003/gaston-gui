@@ -1,0 +1,111 @@
+# word	pos	pt	en	example	mode (replace = these meanings only, first = put first and keep the dictionary's others)
+sou	n.m.	tostão, centavo	penny, cent	Je n’ai plus un sou en fin de mois.	replace
+déconner	v.	zoar, brincar; vacilar	to mess around, to joke around; to screw up	Arrête de déconner, on va être en retard !	replace
+douille	n.f.	golpe, roubada	scam, rip-off	Vingt euros le cocktail ? C’est la douille !	first
+mec	n.m.	cara, rapaz	guy, dude	Le mec du café m’a reconnu.	replace
+meuf	n.f.	mina, garota; namorada	girl, woman; girlfriend	C’est la meuf de mon frère.	replace
+pote	n.m.	amigo, parceiro	buddy, pal	Je sors avec des potes ce soir.	replace
+nana	n.f.	mina, garota	girl, chick	Il y a trois nanas dans l’équipe.	first
+gars	n.m.	cara, rapaz	guy	C’est un gars très sympa.	replace
+kiffer	v.	curtir, amar	to love, to be into	Je kiffe trop cette chanson.	replace
+kif	n.m.	curtição, prazer	thrill, pleasure	Partir à la plage un mardi, c’est le kif.	replace
+chelou	adj.	estranho, esquisito	weird, shady	Ce type est un peu chelou.	replace
+relou	adj.	chato, pentelho	annoying, a pain	Il est relou avec ses blagues.	replace
+ouf	interj.	ufa	phew	Ouf, on a eu le train !	first
+ouf	adj.	louco, doido; incrível	crazy; amazing	Ce concert était ouf !	first
+galère	n.f.	perrengue, sufoco	hassle, struggle, nightmare	Trouver un appart à Paris, c’est la galère.	first
+galérer	v.	ralar, se ferrar	to struggle, to have a hard time	J’ai galéré pour trouver une place.	replace
+bagnole	n.f.	carro, carango	car, ride	Il a enfin acheté une bagnole.	replace
+caisse	n.f.	caixa; carro (gíria)	box; car (slang)	Sa caisse est garée devant chez moi.	first
+fric	n.m.	grana, dinheiro	money, cash, dough	Il a plein de fric.	replace
+thune	n.f.	grana, dinheiro	money, cash	J’ai pas de thune ce mois-ci.	replace
+blé	n.m.	trigo; grana (gíria)	wheat; money (slang)	Ce champ de blé est magnifique.	first
+bouffer	v.	comer, rangar	to eat, to scoff	On va bouffer quelque chose ?	replace
+bouffe	n.f.	comida, rango	food, grub	La bouffe était super bonne.	replace
+flic	n.m.	policial, tira	cop	Les flics sont arrivés tout de suite.	replace
+keuf	n.m.	policial, tira	cop	Attention, il y a des keufs.	replace
+boulot	n.m.	trampo, trabalho	job, work	J’ai trouvé un nouveau boulot.	replace
+taf	n.m.	trampo, trabalho	job, work	Je finis le taf à dix-huit heures.	replace
+taffer	v.	trampar, trabalhar	to work	Je taffe tout le week-end.	replace
+bosser	v.	trampar, trabalhar	to work	Je bosse jusqu’à vingt heures.	replace
+piger	v.	sacar, entender	to get it, to understand	J’ai rien pigé à ce film.	replace
+capter	v.	captar; sacar, entender	to pick up (a signal); to get it	Tu captes ce que je veux dire ?	first
+se casser	v.	ir embora, vazar	to leave, to clear off	Il est tard, je me casse.	replace
+se barrer	v.	ir embora, vazar	to leave, to take off	On se barre d’ici ?	replace
+daron	n.m.	pai, velho	dad, old man	Mon daron ne veut pas que je sorte.	replace
+daronne	n.f.	mãe, coroa	mom, old lady	Ma daronne fait des crêpes.	replace
+bourré	adj.	bêbado; lotado	drunk; packed	Il était complètement bourré.	replace
+grave	adj.	grave, sério	serious	C’est grave, docteur ?	first
+grave	adv.	muito, demais (gíria)	totally, really (slang)	Ce film est grave bien.	first
+zarbi	adj.	estranho, esquisito	weird	C’est zarbi, cette histoire.	replace
+chiant	adj.	chato	boring, annoying	Ce film est chiant.	replace
+nul	adj.	ruim, péssimo	rubbish, lame	Ce film était nul.	first
+crevé	adj.	morto de cansaço	exhausted, beat	Je suis crevé après ce match.	first
+bouquin	n.m.	livro	book	J’ai fini mon bouquin dans le train.	replace
+fringues	n.f.	roupas	clothes, gear	J’ai acheté des fringues pour l’été.	replace
+godasse	n.f.	sapato, pisante	shoe	J’ai mal aux pieds avec ces godasses.	replace
+clope	n.f.	cigarro	cigarette, smoke	Il sort fumer une clope.	replace
+gosse	n.m.	criança, moleque	kid	Ses gosses sont adorables.	replace
+môme	n.m.	criança, moleque	kid	Quand j’étais môme, j’adorais l’été.	replace
+gamin	n.m.	menino, moleque	kid	Arrête de faire le gamin !	first
+frangin	n.m.	irmão, mano	brother, bro	Mon frangin vient ce week-end.	replace
+frangine	n.f.	irmã, mana	sister, sis	Ma frangine habite à Rio.	replace
+toubib	n.m.	médico, doutor	doctor, doc	Va voir le toubib.	replace
+resto	n.m.	restaurante	restaurant	On se fait un resto ce soir ?	replace
+appart	n.m.	apartamento, apê	flat, apartment	Leur appart est très lumineux.	replace
+coloc	n.	colega de quarto; república	flatmate; flatshare	Mon coloc fait toujours la fête.	replace
+ciné	n.m.	cinema	cinema, movies	On va au ciné ?	replace
+dodo	n.m.	naninha, sono	sleep (baby talk)	Allez, au dodo !	first
+flemmard	adj.	preguiçoso	lazy	Il est trop flemmard pour cuisiner.	replace
+se planter	v.	errar, se dar mal	to get it wrong, to mess up	Je me suis planté de route.	first
+se marrer	v.	rir, se divertir	to have a laugh	On s’est bien marrés hier soir.	replace
+marrant	adj.	engraçado	funny	Ton frère est trop marrant.	replace
+rigoler	v.	rir, brincar	to laugh, to joke	Je rigole, c’était une blague !	replace
+rigolo	adj.	engraçado	funny	C’est un type rigolo.	replace
+se foutre de	v.	tirar sarro de; não ligar para	to make fun of; not to care about	Tu te fous de moi ?	replace
+je m’en fous	loc.	tô nem aí	I don’t care	Je m’en fous, fais comme tu veux.	replace
+ras-le-bol	n.m.	saco cheio	fed up	J’en ai ras-le-bol de ce bruit.	replace
+en avoir marre	loc.	estar de saco cheio	to be fed up	J’en ai marre de la pluie.	replace
+avoir la flemme	loc.	estar com preguiça	to not feel like it	J’ai la flemme de faire la vaisselle.	replace
+la flemme	n.f.	preguiça	laziness	Quelle flemme de se lever ce matin.	replace
+bordel	n.m.	bagunça, zona	mess	Range ta chambre, c’est le bordel.	first
+baraque	n.f.	casa, casarão	house	Ils ont une baraque énorme.	first
+balle	n.f.	bola; bala; euro (gíria)	ball; bullet; euro (slang)	Ça coûte dix balles.	first
+mater	v.	olhar, secar	to check out, to watch	On mate un film ce soir ?	first
+choper	v.	pegar	to catch, to get	J’ai chopé un rhume.	replace
+piquer	v.	picar; roubar	to sting; to pinch, to nick	On m’a piqué mon vélo.	first
+pognon	n.m.	grana	money, dough	Il a dépensé tout son pognon.	replace
+radin	adj.	pão-duro, mão de vaca	stingy	Il est trop radin pour payer un café.	replace
+sympa	adj.	legal, simpático	nice	Ta copine est très sympa.	replace
+chouette	adj.	legal, bacana	great, nice	On a passé une soirée chouette.	first
+super	adj.	ótimo, demais	great	C’était super !	first
+nickel	adj.	impecável, perfeito	spotless; perfect	La cuisine est nickel.	first
+carrément	adv.	totalmente; com certeza	totally, absolutely	Tu viens ? Carrément !	replace
+trop	adv.	demais; muito	too much; really, so	Il est trop mignon, ton chat.	first
+vachement	adv.	muito, pra caramba	really, very	C’est vachement bien.	replace
+ça roule	loc.	beleza, combinado	all good, sounds good	On se voit à huit heures ? Ça roule.	replace
+ça marche	loc.	combinado, fechado	sounds good, OK	Ça marche, à demain !	replace
+t’inquiète	loc.	relaxa, fica tranquilo	don’t worry	T’inquiète, je m’en occupe.	replace
+bof	interj.	mais ou menos, sei lá	meh	Le film ? Bof.	replace
+bah	interj.	ué, bem	well, er	Bah, je sais pas.	replace
+ouais	adv.	é, sim	yeah	Ouais, je viens.	replace
+mouais	interj.	hum, sei	meh, yeah right	Mouais, je ne suis pas convaincu.	replace
+truc	n.m.	coisa, troço	thing, stuff	C’est quoi, ce truc ?	first
+machin	n.m.	coisa, troço; fulano	thingy; what’s-his-name	Passe-moi le machin, là.	first
+bidule	n.m.	coisa, treco	thingy, gadget	À quoi sert ce bidule ?	replace
+nase	adj.	acabado, quebrado; ruim	broken; rubbish; exhausted	Mon téléphone est nase.	replace
+chialer	v.	chorar	to cry, to blubber	Il a chialé devant le film.	replace
+engueuler	v.	dar bronca	to tell off	Ma mère m’a engueulé.	replace
+s’engueuler	v.	brigar, discutir	to argue, to have a row	Ils s’engueulent tout le temps.	replace
+pieu	n.m.	estaca; cama (gíria)	stake; bed (slang)	Je vais au pieu, bonne nuit.	first
+pinard	n.m.	vinho	wine, plonk	On a apporté le pinard.	replace
+binouze	n.f.	cerveja, breja	beer	On se prend une binouze ?	replace
+dalle	n.f.	laje; fome (avoir la dalle)	slab; hunger (slang)	J’ai la dalle, on mange ?	first
+que dalle	loc.	nada, porcaria nenhuma	nothing at all	J’ai compris que dalle.	replace
+bouger	v.	mexer; sair (gíria)	to move; to go out	On bouge ce soir ?	first
+se pointer	v.	aparecer, chegar	to show up	Il s’est pointé à minuit.	replace
+squatter	v.	ocupar; ficar na casa de alguém	to crash at, to hang out at	Je squatte chez un pote.	replace
+ringard	adj.	brega, cafona	old-fashioned, naff	Sa chemise est un peu ringarde.	replace
+canon	adj.	gato, linda	gorgeous, hot	Elle est canon !	first
+vénère	adj.	puto, irritado	pissed off, angry	Il était trop vénère.	replace
+bête	adj.	burro, bobo	silly, stupid	Je suis bête, j’ai oublié mes clés.	first

@@ -116,7 +116,8 @@ export function Err({ children, action }: { children: ReactNode; action?: ReactN
   )
 }
 
-export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Word> }) {
+// onDone: where to go after saving an edit (the word's sheet by default; the review just closes it)
+export function WordForm({ word, initial, onDone }: { word?: Word; initial?: Partial<Word>; onDone?: () => void }) {
   const nav = useNav()
   const editing = !!word
   const [fr, setFr] = useState(word?.fr ?? initial?.fr ?? '')
@@ -147,7 +148,7 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
     const data = { fr: fr.trim(), pt: pt.trim(), en: en.trim(), example: example.trim() || (editing && word?.example ? undefined : await exampleFor(fr.trim())) || undefined, packId }
     if (editing) {
       await db.words.update(word!.id!, data)
-      nav.openSheet(<FicheMot id={word!.id!} />)
+      if (onDone) onDone(); else nav.openSheet(<FicheMot id={word!.id!} />)
       nav.toast('Tes modifications sont enregistrées.')
     } else {
       await db.words.add({ ...data, pos: initial?.pos ?? '', source: 'hand', createdAt: Date.now(), due: 0 })

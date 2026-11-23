@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ArrowRight, ArrowUp, CircleAlert, CircleCheck, CircleX, Keyboard, RotateCcw, Shuffle, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUp, CircleAlert, CircleCheck, CircleX, Keyboard, RotateCcw, Shuffle, Pencil, SlidersHorizontal, X } from 'lucide-react'
+import { WordForm } from '../sheets/WordSheets'
 import type { Grade } from 'ts-fsrs'
 import { db, saveSettings, translationLabel, useSettings, type Settings, type Word } from '../db'
 import { dayKey } from '../dates'
@@ -49,17 +50,20 @@ async function buildSession(packId?: string): Promise<number[]> {
   return [...reviews, ...fresh].map(w => w.id!)
 }
 
-function Header({ n, total, onQuit, onMode }: { n: number; total: number; onQuit: () => void; onMode: () => void }) {
+function Header({ n, total, onQuit, onMode, onEdit }: { n: number; total: number; onQuit: () => void; onMode: () => void; onEdit: () => void }) {
   return (
-    <header style={{ display: 'grid', gridTemplateColumns: '44px 1fr 44px', alignItems: 'center', marginBottom: 20 }}>
+    <header style={{ display: 'grid', gridTemplateColumns: '96px 1fr 96px', alignItems: 'center', marginBottom: 20 }}>
       <RoundBtn label="Quitter" icon={X} onClick={onQuit} />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-        <div style={{ width: 120, height: 6, borderRadius: 999, background: 'var(--t100)', overflow: 'hidden' }}>
+        <div style={{ width: 92, height: 6, borderRadius: 999, background: 'var(--t100)', overflow: 'hidden' }}>
           <i style={{ display: 'block', height: '100%', width: `${(n / Math.max(total, 1)) * 100}%`, background: 'var(--navy)', borderRadius: 999, transition: 'width .5s var(--ease)' }} />
         </div>
         <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>{n}/{total}</span>
       </div>
-      <button type="button" aria-label="Mode de révision" onClick={onMode} className="round" style={{ background: '#E8EEFF', color: 'var(--navy)', boxShadow: 'none' }}><SlidersHorizontal size={20} /></button>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        <button type="button" aria-label="Modifier ce mot" onClick={onEdit} className="round" style={{ background: '#E8EEFF', color: 'var(--navy)', boxShadow: 'none' }}><Pencil size={19} /></button>
+        <button type="button" aria-label="Mode de révision" onClick={onMode} className="round" style={{ background: '#E8EEFF', color: 'var(--navy)', boxShadow: 'none' }}><SlidersHorizontal size={20} /></button>
+      </div>
     </header>
   )
 }
@@ -320,7 +324,7 @@ export function Revision({ packId }: { packId?: string }) {
 
   return (
     <main className="page" style={{ paddingBottom: 'calc(40px + var(--bottom))' }}>
-      <Header n={Math.min(i + 1, queue.length)} total={queue.length} onQuit={quit} onMode={() => nav.openSheet(<ModeSheet onApply={nav.closeSheet} />)} />
+      <Header n={Math.min(i + 1, queue.length)} total={queue.length} onQuit={quit} onMode={() => nav.openSheet(<ModeSheet onApply={nav.closeSheet} />)} onEdit={() => nav.openSheet(<WordForm word={w} onDone={nav.closeSheet} />)} />
       <div key={`${i}`} className={i > 0 && side === 'front' ? 'push-in' : undefined}>
         <div ref={cardRef} onClick={!write && side === 'front' ? flip : undefined}
           style={{ height: write && side === 'front' ? 316 : 400, background: '#fff', borderRadius: 28, boxShadow: CARD_SHADOW, padding: '20px 22px', display: 'flex', flexDirection: 'column', cursor: !write && side === 'front' ? 'pointer' : undefined, transformStyle: 'preserve-3d' }}>
