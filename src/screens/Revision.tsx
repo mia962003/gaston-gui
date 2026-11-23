@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ArrowRight, ArrowUp, CircleAlert, CircleCheck, CircleX, Keyboard, RotateCcw, Shuffle, Pencil, SlidersHorizontal, X } from 'lucide-react'
-import { WordForm } from '../sheets/WordSheets'
+import { ArrowLeft, ArrowRight, ArrowUp, CircleAlert, CircleCheck, CircleX, Keyboard, RotateCcw, Shuffle, SlidersHorizontal, X } from 'lucide-react'
+import { FicheMot } from '../sheets/WordSheets'
 import type { Grade } from 'ts-fsrs'
 import { db, saveSettings, translationLabel, useSettings, type Settings, type Word } from '../db'
 import { dayKey } from '../dates'
@@ -50,20 +50,17 @@ async function buildSession(packId?: string): Promise<number[]> {
   return [...reviews, ...fresh].map(w => w.id!)
 }
 
-function Header({ n, total, onQuit, onMode, onEdit }: { n: number; total: number; onQuit: () => void; onMode: () => void; onEdit: () => void }) {
+function Header({ n, total, onQuit, onMode }: { n: number; total: number; onQuit: () => void; onMode: () => void }) {
   return (
-    <header style={{ display: 'grid', gridTemplateColumns: '96px 1fr 96px', alignItems: 'center', marginBottom: 20 }}>
+    <header style={{ display: 'grid', gridTemplateColumns: '44px 1fr 44px', alignItems: 'center', marginBottom: 20 }}>
       <RoundBtn label="Quitter" icon={X} onClick={onQuit} />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-        <div style={{ width: 92, height: 6, borderRadius: 999, background: 'var(--t100)', overflow: 'hidden' }}>
+        <div style={{ width: 120, height: 6, borderRadius: 999, background: 'var(--t100)', overflow: 'hidden' }}>
           <i style={{ display: 'block', height: '100%', width: `${(n / Math.max(total, 1)) * 100}%`, background: 'var(--navy)', borderRadius: 999, transition: 'width .5s var(--ease)' }} />
         </div>
         <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>{n}/{total}</span>
       </div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-        <button type="button" aria-label="Modifier ce mot" onClick={onEdit} className="round" style={{ background: '#E8EEFF', color: 'var(--navy)', boxShadow: 'none' }}><Pencil size={19} /></button>
-        <button type="button" aria-label="Mode de révision" onClick={onMode} className="round" style={{ background: '#E8EEFF', color: 'var(--navy)', boxShadow: 'none' }}><SlidersHorizontal size={20} /></button>
-      </div>
+      <button type="button" aria-label="Mode de révision" onClick={onMode} className="round" style={{ background: '#E8EEFF', color: 'var(--navy)', boxShadow: 'none' }}><SlidersHorizontal size={20} /></button>
     </header>
   )
 }
@@ -172,7 +169,15 @@ export function Revision({ packId }: { packId?: string }) {
 
   useEffect(() => { buildSession(packId).then(setQueue) }, [packId])
   const id = queue?.[i]
-  const w = useLiveQuery(() => (id ? db.words.get(id) : undefined), [id])
+  const w = useLiveQuery(async () => (id ? (await db.words.get(id)) ?? null : null), [id]) // null: deleted from its sheet mid-review
+  useEffect(() => { if (w === null && id && queue) { setQueue(queue.filter(x => x !== id)); setSide('front') } }, [w]) // eslint-disable-line react-hooks/exhaustive-deps
+  // hold the card ~0.6 s: the word's sheet (edit, pack, delete) comes up, and the card doesn't flip
+  const hold = useRef<{ t?: number; x: number; y: number; fired: boolean }>({ x: 0, y: 0, fired: false })
+  const holdStart = (e: React.PointerEvent) => {
+    hold.current = { x: e.clientX, y: e.clientY, fired: false, t: window.setTimeout(() => { hold.current.fired = true; navigator.vibrate?.(10); if (id) nav.openSheet(<FicheMot id={id} />) }, 600) }
+  }
+  const holdMove = (e: React.PointerEvent) => { if (Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 10) clearTimeout(hold.current.t) }
+  const holdEnd = () => clearTimeout(hold.current.t)
   // the dictionary's other meanings for this card, ready before he answers
   const more = useRef<Record<number, string[]>>({})
   useEffect(() => { if (w?.id && !more.current[w.id]) translationsOf(w.fr).then(t => { more.current[w.id!] = t }) }, [w?.id, w?.fr])
@@ -324,10 +329,11 @@ export function Revision({ packId }: { packId?: string }) {
 
   return (
     <main className="page" style={{ paddingBottom: 'calc(40px + var(--bottom))' }}>
-      <Header n={Math.min(i + 1, queue.length)} total={queue.length} onQuit={quit} onMode={() => nav.openSheet(<ModeSheet onApply={nav.closeSheet} />)} onEdit={() => nav.openSheet(<WordForm word={w} onDone={nav.closeSheet} />)} />
+      <Header n={Math.min(i + 1, queue.length)} total={queue.length} onQuit={quit} onMode={() => nav.openSheet(<ModeSheet onApply={nav.closeSheet} />)} />
       <div key={`${i}`} className={i > 0 && side === 'front' ? 'push-in' : undefined}>
-        <div ref={cardRef} onClick={!write && side === 'front' ? flip : undefined}
-          style={{ height: write && side === 'front' ? 316 : 400, background: '#fff', borderRadius: 28, boxShadow: CARD_SHADOW, padding: '20px 22px', display: 'flex', flexDirection: 'column', cursor: !write && side === 'front' ? 'pointer' : undefined, transformStyle: 'preserve-3d' }}>
+        <div ref={cardRef} onClick={!write && side === 'front' ? () => { if (!hold.current.fired) flip() } : undefined}
+          onPointerDown={holdStart} onPointerMove={holdMove} onPointerUp={holdEnd} onPointerCancel={holdEnd} onContextMenu={e => e.preventDefault()}
+          style={{ WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', height: write && side === 'front' ? 316 : 400, background: '#fff', borderRadius: 28, boxShadow: CARD_SHADOW, padding: '20px 22px', display: 'flex', flexDirection: 'column', cursor: !write && side === 'front' ? 'pointer' : undefined, transformStyle: 'preserve-3d' }}>
           {side === 'front' ? front : back}
           {side === 'front' && <Example text={w.example} />}
           {side === 'front' && !write && <p className="muted" style={{ fontSize: 13, textAlign: 'center', marginTop: 12 }}>Touche la carte pour la retourner</p>}
