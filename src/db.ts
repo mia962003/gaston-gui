@@ -78,14 +78,15 @@ export interface Settings {
   onboarded: boolean
   level: Level
   themes: string[]
-  minutes: 5 | 10 | 20 | 30          // also the number of new words a day
+  minutes: number                   // the number of new words a day (3, 5, 8 or 10)
   reminder: { on: boolean; time: string }
   translations: 'both' | 'pt' | 'en'
   reviewMode: 'flip' | 'write' | 'mix' // turn the card over, type the answer, or mix: flip new words, write the ones he already knows
   direction: 'from-fr' | 'to-fr' | 'mix' // French -> translation, translation -> French, or mix: new words in French first, then either way at random
   tolerateTypos: boolean
   rhythm: 'normal' | 'intensive'
-  maxReviews?: number | null       // cards already seen, per day; null/absent: the recommended amount (see reviewLimit)
+  maxReviews?: number | null       // all cards in a day, new words included; null/absent: the recommended amount (see reviewLimit)
+  paceV2?: boolean                 // Nov 29: pace reset to 5 new words / 50 cards a day
 }
 
 // Like Anki: allow about 10 reviews for each new word a day, so reviews don't pile up
@@ -93,7 +94,7 @@ export const recommendedReviews = (s: Pick<Settings, 'minutes'>) => s.minutes * 
 export const reviewLimit = (s: Settings) => s.maxReviews ?? recommendedReviews(s)
 
 export const DEFAULT_SETTINGS: Settings = {
-  onboarded: false, level: 'A2', themes: [], minutes: 10, reminder: { on: false, time: '20:00' },
+  onboarded: false, level: 'A2', themes: [], minutes: 5, reminder: { on: false, time: '20:00' },
   translations: 'both', reviewMode: 'flip', direction: 'from-fr', tolerateTypos: true, rhythm: 'normal',
 }
 
@@ -132,6 +133,13 @@ export function useSettings(): Settings | undefined {
 export async function saveSettings(patch: Partial<Settings>) {
   const cur = await getSettings()
   await db.kv.put({ key: 'settings', value: { ...cur, ...patch } })
+}
+
+// One time (Nov 29): 40 cards a day felt like too much, so the pace becomes 5 new words and 50 cards a day.
+export async function migratePace() {
+  const raw = (await db.kv.get('settings'))?.value as Partial<Settings> | undefined
+  if (raw?.paceV2) return
+  await saveSettings({ minutes: 5, maxReviews: null, paceV2: true })
 }
 
 // Ask the browser not to clear our data when the phone is low on space.

@@ -41,17 +41,17 @@ function Setting({ title, sub, children, first }: { title: string; sub: string; 
   )
 }
 
-// a stepper, with the recommendation underneath (10 reviews for each new word a day, like Anki)
+// a stepper, with the recommendation underneath (10 cards for each new word a day, like Anki)
 function ReviewLimit({ s, set }: { s: Settings; set: (p: Partial<Settings>) => void }) {
   const rec = recommendedReviews(s), v = reviewLimit(s)
-  const step = (d: number) => set({ maxReviews: Math.min(500, Math.max(10, v + d)) })
+  const step = (d: number) => set({ maxReviews: Math.min(200, Math.max(10, v + d)) })
   const btn = { width: 48, height: 48, borderRadius: 999, background: 'var(--t50)', color: 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none' } as const
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button type="button" aria-label="Moins" onClick={() => step(-10)} style={btn}><Minus size={20} /></button>
+        <button type="button" aria-label="Moins" onClick={() => step(-5)} style={btn}><Minus size={20} /></button>
         <b style={{ flex: 1, textAlign: 'center', fontSize: 22, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{v}</b>
-        <button type="button" aria-label="Plus" onClick={() => step(10)} style={btn}><Plus size={20} /></button>
+        <button type="button" aria-label="Plus" onClick={() => step(5)} style={btn}><Plus size={20} /></button>
       </div>
       <p style={{ fontSize: 14, color: 'var(--ink2)', marginTop: 10 }}>
         Conseillé&nbsp;: {rec}, soit 10 fois tes nouveaux mots par jour.
@@ -145,9 +145,9 @@ export function Profil() {
             <Chips options={[['flip', 'Retourner'], ['write', 'Écrire'], ['mix', 'Mélanger']]} value={s.reviewMode} onChange={v => set({ reviewMode: v })} />
           </Setting>
           <Setting title="Nouveaux mots par jour" sub="Mots jamais vus ajoutés à ta révision du jour.">
-            <Chips options={[[5, '5'], [10, '10'], [20, '20'], [30, '30']]} value={s.minutes} onChange={v => set({ minutes: v as Settings['minutes'] })} />
+            <Chips options={[[3, '3'], [5, '5'], [8, '8'], [10, '10']]} value={s.minutes} onChange={v => set({ minutes: v as number })} />
           </Setting>
-          <Setting title="Cartes à réviser par jour" sub="Les mots déjà vus qui reviennent. Au-delà, ils attendent le lendemain.">
+          <Setting title="Cartes par jour" sub="Toutes les cartes de la journée, nouveaux mots compris. Au-delà, elles attendent le lendemain.">
             <ReviewLimit s={s} set={set} />
           </Setting>
           <Setting title="Rythme" sub="Intensif raccourcit l’écart entre deux révisions.">
