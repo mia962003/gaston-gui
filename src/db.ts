@@ -85,7 +85,12 @@ export interface Settings {
   direction: 'from-fr' | 'to-fr' | 'mix' // French -> translation, translation -> French, or mix: new words in French first, then either way at random
   tolerateTypos: boolean
   rhythm: 'normal' | 'intensive'
+  maxReviews?: number | null       // cards already seen, per day; null/absent: the recommended amount (see reviewLimit)
 }
+
+// Like Anki: allow about 10 reviews for each new word a day, so reviews don't pile up
+export const recommendedReviews = (s: Pick<Settings, 'minutes'>) => s.minutes * 10
+export const reviewLimit = (s: Settings) => s.maxReviews ?? recommendedReviews(s)
 
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false, level: 'A2', themes: [], minutes: 10, reminder: { on: false, time: '20:00' },

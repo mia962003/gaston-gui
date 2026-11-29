@@ -13,7 +13,8 @@ const SORT_LABEL: Record<Sort, string> = { recent: 'Récents', pack: 'Par pack',
 const NO_PACK = '__none'
 
 // kept while the app is open, so switching tabs doesn't reset his choices
-let saved: { sort: Sort; packs: string[] } = { sort: 'recent', packs: [] }
+let saved: { sort: Sort; packs: string[]; missing: boolean } = { sort: 'recent', packs: [], missing: false }
+const isMissing = (w: { pt?: string; en?: string; example?: string }) => !w.pt?.trim() || !w.en?.trim() || !w.example?.trim()
 
 export function MotsFab() {
   const nav = useNav()
@@ -49,10 +50,11 @@ export function SearchBar({ q, setQ }: { q: string; setQ: (v: string) => void })
   )
 }
 
-function FilterSheet({ sort, packs, onApply }: { sort: Sort; packs: string[]; onApply: (s: Sort, p: string[]) => void }) {
+function FilterSheet({ sort, packs, missing, missingCount, onApply }: { sort: Sort; packs: string[]; missing: boolean; missingCount: number; onApply: (s: Sort, p: string[], m: boolean) => void }) {
   const all = usePacksWithCounts()
   const [s, setS] = useState(sort)
   const [p, setP] = useState(packs)
+  const [m, setM] = useState(missing)
   const toggle = (id: string) => setP(cur => cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id])
   const check = (key: string, label: string, on: boolean, onClick: () => void) => (
     <button key={key} type="button" role="checkbox" aria-checked={on} onClick={onClick} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', textAlign: 'left' }}>
@@ -74,8 +76,8 @@ function FilterSheet({ sort, packs, onApply }: { sort: Sort; packs: string[]; on
   return (
     <SheetFrame title="Trier et filtrer" footer={
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <button type="button" onClick={() => { setS('recent'); setP([]) }} style={{ height: 44, padding: '0 16px', fontWeight: 600, color: 'var(--ink2)' }}>Réinitialiser</button>
-        <Btn style={{ flex: 1 }} onClick={() => onApply(s, p)}>Afficher les résultats</Btn>
+        <button type="button" onClick={() => { setS('recent'); setP([]); setM(false) }} style={{ height: 44, padding: '0 16px', fontWeight: 600, color: 'var(--ink2)' }}>Réinitialiser</button>
+        <Btn style={{ flex: 1 }} onClick={() => onApply(s, p, m)}>Afficher les résultats</Btn>
       </div>
     }>
       {section('Trier par', <div role="radiogroup">{(['recent', 'pack', 'alpha'] as Sort[]).map(radio)}</div>, true)}
@@ -84,6 +86,7 @@ function FilterSheet({ sort, packs, onApply }: { sort: Sort; packs: string[]; on
         {all.map(pk => check(pk.id, pk.name, p.includes(pk.id), () => toggle(pk.id)))}
         {check(NO_PACK, 'Sans pack', p.includes(NO_PACK), () => toggle(NO_PACK))}
       </>)}
+      {missingCount > 0 && section('À compléter', check('missing', `Infos manquantes (${missingCount})`, m, () => setM(v => !v)))}
     </SheetFrame>
   )
 }
@@ -105,6 +108,7 @@ export function Mots() {
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<Sort>(saved.sort)
   const [packFilter, setPackFilter] = useState<string[]>(saved.packs)
+  const [missing, setMissing] = useState(saved.missing)
   const words = useLiveQuery(() => db.words.orderBy('createdAt').reverse().toArray(), [], undefined)
   const packs = usePacksWithCounts()
   if (!words) return null
@@ -113,13 +117,15 @@ export function Mots() {
   const packOrder = new Map(packs.map((p, i) => [p.id, i]))
   const nq = norm(q)
   let list = words.filter(w => packFilter.length === 0 || packFilter.includes(w.packId ?? NO_PACK))
+  if (missing) list = list.filter(isMissing)
+  const missingCount = words.filter(isMissing).length
   const filtered = list.length !== words.length
   if (nq) list = list.filter(w => norm(w.fr).includes(nq) || norm(w.pt).includes(nq) || norm(w.en).includes(nq))
   if (sort === 'alpha') list = [...list].sort((a, b) => wordKey(a.fr).localeCompare(wordKey(b.fr), 'fr'))
   if (sort === 'pack') list = [...list].sort((a, b) => (packOrder.get(a.packId ?? '') ?? 999) - (packOrder.get(b.packId ?? '') ?? 999))
 
-  const apply = (s: Sort, p: string[]) => { setSort(s); setPackFilter(p); saved = { sort: s, packs: p }; nav.closeSheet() }
-  const openFilter = () => nav.openSheet(<FilterSheet sort={sort} packs={packFilter} onApply={apply} />)
+  const apply = (s: Sort, p: string[], m: boolean) => { setSort(s); setPackFilter(p); setMissing(m); saved = { sort: s, packs: p, missing: m }; nav.closeSheet() }
+  const openFilter = () => nav.openSheet(<FilterSheet sort={sort} packs={packFilter} missing={missing} missingCount={missingCount || (missing ? 1 : 0)} onApply={apply} />)
   const header = <TabHeader title="Mes mots" sub={motsLabel(words.length)} />
 
   // empty states sit exactly halfway between the content above and the floating button
@@ -146,8 +152,8 @@ export function Mots() {
   const state = list.length > 0 ? null : nq
     ? <Empty icon="search" title="Aucun mot ne correspond" text={`«\u00a0${q.trim()}\u00a0» n’est pas encore dans tes mots.`}
         cta={<Btn kind="secondary" icon={Search} onClick={() => nav.push('NouveauMot', { q: q.trim() })}>Chercher dans le dictionnaire</Btn>} />
-    : <Empty icon="search" title="Aucun mot ne correspond" text="Aucun de tes mots n’est dans ces packs."
-        cta={<Btn kind="secondary" onClick={() => apply('recent', [])}>Réinitialiser les filtres</Btn>} />
+    : <Empty icon="search" title="Aucun mot ne correspond" text={missing ? "Tous ces mots sont complets." : "Aucun de tes mots n’est dans ces packs."}
+        cta={<Btn kind="secondary" onClick={() => apply('recent', [], false)}>Réinitialiser les filtres</Btn>} />
 
   return (
     <main className="page" style={{ paddingBottom: state ? 'calc(150px + var(--bottom))' : 'calc(174px + var(--bottom))', display: 'flex', flexDirection: 'column' }}>

@@ -127,6 +127,8 @@ export function WordForm({ word, initial, onDone }: { word?: Word; initial?: Par
   const [packId, setPackId] = useState<string | null>(word ? word.packId ?? null : initial?.packId ?? null)
   const [packTouched, setPackTouched] = useState(editing)
   const [view, setView] = useState<'form' | 'pack'>('form')
+  // a translation in at least one language; checked when he taps the button
+  const [missing, setMissing] = useState(false)
 
   const dup = useLiveQuery(async () => {
     const k = wordKey(fr)
@@ -138,8 +140,6 @@ export function WordForm({ word, initial, onDone }: { word?: Word; initial?: Par
     return <ChoosePack title={fr.trim() ? `Choisir un pack pour «\u00a0${fr.trim()}\u00a0»` : undefined} selected={packId} onBack={() => setView('form')} onPick={id => { setPackId(id); setPackTouched(true); setView('form') }} />
   }
 
-  // a translation in at least one language; checked when he taps the button
-  const [missing, setMissing] = useState(false)
   const ready = fr.trim() && !dup
   const save = async () => {
     if (!ready) return
