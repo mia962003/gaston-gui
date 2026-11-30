@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ArrowRight, ArrowUp, CircleAlert, CircleCheck, CircleX, Keyboard, RotateCcw, Shuffle, SlidersHorizontal, X } from 'lucide-react'
+import { blankOut } from '../blank'
+import { FicheMot } from '../sheets/WordSheets'
 import type { Grade } from 'ts-fsrs'
 import { db, saveSettings, translationLabel, useSettings, type Settings, type Word } from '../db'
 import { dayKey } from '../dates'
@@ -44,7 +46,7 @@ async function buildSession(packId?: string): Promise<number[]> {
     return [...due, ...fresh, ...later].map(w => w.id!)
   }
   const q = await todayQueue()
-  const reviews = alternatePacks(words.filter(w => w.srs && w.due <= now).sort((a, b) => a.due - b.due))
+  const reviews = alternatePacks(words.filter(w => w.srs && w.due <= now).sort((a, b) => a.due - b.due).slice(0, q.reviews))
   const fresh = alternatePacks(words.filter(w => !w.srs).sort((a, b) => b.createdAt - a.createdAt)).slice(0, q.newLeft)
   return [...reviews, ...fresh].map(w => w.id!)
 }
@@ -73,9 +75,16 @@ function Tags({ w, packName }: { w: Word; packName?: string }) {
   )
 }
 
-function Example({ text }: { text?: string }) {
+// hide: the card's word is blanked out (reverse cards), and the sentence isn't shown if the word can't be found
+function Example({ text, hide }: { text?: string; hide?: string }) {
   if (!text) return null
-  return <div style={{ background: 'var(--bg)', borderRadius: 14, padding: '10px 14px', fontSize: 15, color: 'var(--ink2)', textAlign: 'left' }}>{text}</div>
+  const parts = hide ? blankOut(text, hide) : [text]
+  if (!parts) return null
+  return (
+    <div style={{ background: 'var(--bg)', borderRadius: 14, padding: '10px 14px', fontSize: 15, color: 'var(--ink2)', textAlign: 'left' }}>
+      {parts.map((p, k) => typeof p === 'string' ? p : <span key={k} aria-label="mot caché" style={{ display: 'inline-block', width: '2.6em', borderBottom: '2px solid var(--ink2)', transform: 'translateY(-3px)' }} />)}
+    </div>
+  )
 }
 
 function VerdictPill({ verdict, typed }: { verdict: Verdict; typed: string }) {
@@ -168,7 +177,15 @@ export function Revision({ packId }: { packId?: string }) {
 
   useEffect(() => { buildSession(packId).then(setQueue) }, [packId])
   const id = queue?.[i]
-  const w = useLiveQuery(() => (id ? db.words.get(id) : undefined), [id])
+  const w = useLiveQuery(async () => (id ? (await db.words.get(id)) ?? null : null), [id]) // null: deleted from its sheet mid-review
+  useEffect(() => { if (w === null && id && queue) { setQueue(queue.filter(x => x !== id)); setSide('front') } }, [w]) // eslint-disable-line react-hooks/exhaustive-deps
+  // hold the card ~0.6 s: the word's sheet (edit, pack, delete) comes up, and the card doesn't flip
+  const hold = useRef<{ t?: number; x: number; y: number; fired: boolean }>({ x: 0, y: 0, fired: false })
+  const holdStart = (e: React.PointerEvent) => {
+    hold.current = { x: e.clientX, y: e.clientY, fired: false, t: window.setTimeout(() => { hold.current.fired = true; navigator.vibrate?.(10); if (id) nav.openSheet(<FicheMot id={id} />) }, 600) }
+  }
+  const holdMove = (e: React.PointerEvent) => { if (Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 10) clearTimeout(hold.current.t) }
+  const holdEnd = () => clearTimeout(hold.current.t)
   // the dictionary's other meanings for this card, ready before he answers
   const more = useRef<Record<number, string[]>>({})
   useEffect(() => { if (w?.id && !more.current[w.id]) translationsOf(w.fr).then(t => { more.current[w.id!] = t }) }, [w?.id, w?.fr])
@@ -262,10 +279,13 @@ export function Revision({ packId }: { packId?: string }) {
     nav.pop()
   }
 
+  // long translations get smaller so they stay on one or two lines
+  const longest = Math.max((w.pt || '').length, (w.en || '').length)
+  const tSize = (big: number) => longest > 28 ? big - 8 : longest > 18 ? big - 4 : big
   const front = reverse ? (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
       <Tags w={w} packName={pack?.name} />
-      <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start' }}><Translations pt={w.pt} en={w.en} size={write ? 26 : 30} /></div>
+      <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start' }}><Translations pt={w.pt} en={w.en} size={tSize(write ? 26 : 30)} /></div>
       {w.pos && <div style={{ marginTop: 10 }}><Pos>{w.pos}</Pos></div>}
     </div>
   ) : (
@@ -294,7 +314,7 @@ export function Revision({ packId }: { packId?: string }) {
       <Tags w={w} packName={pack?.name} />
       <p style={{ fontSize: 18, color: 'var(--muted)', marginBottom: 16 }}>{w.fr} {w.pos && <Pos>{w.pos}</Pos>}</p>
       <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-        <Translations pt={w.pt} en={w.en} size={30}
+        <Translations pt={w.pt} en={w.en} size={tSize(30)}
           ptNode={result?.verdict === 'near' ? highlight(w.pt, result.closest, typed) : result?.verdict === 'ok' ? okMark(w.pt, result.closest) : undefined}
           enNode={result?.verdict === 'near' ? highlight(w.en, result.closest, typed) : result?.verdict === 'ok' ? okMark(w.en, result.closest) : undefined} />
       </div>
@@ -322,10 +342,11 @@ export function Revision({ packId }: { packId?: string }) {
     <main className="page" style={{ paddingBottom: 'calc(40px + var(--bottom))' }}>
       <Header n={Math.min(i + 1, queue.length)} total={queue.length} onQuit={quit} onMode={() => nav.openSheet(<ModeSheet onApply={nav.closeSheet} />)} />
       <div key={`${i}`} className={i > 0 && side === 'front' ? 'push-in' : undefined}>
-        <div ref={cardRef} onClick={!write && side === 'front' ? flip : undefined}
-          style={{ height: write && side === 'front' ? 316 : 400, background: '#fff', borderRadius: 28, boxShadow: CARD_SHADOW, padding: '20px 22px', display: 'flex', flexDirection: 'column', cursor: !write && side === 'front' ? 'pointer' : undefined, transformStyle: 'preserve-3d' }}>
+        <div ref={cardRef} onClick={!write && side === 'front' ? () => { if (!hold.current.fired) flip() } : undefined}
+          onPointerDown={holdStart} onPointerMove={holdMove} onPointerUp={holdEnd} onPointerCancel={holdEnd} onContextMenu={e => e.preventDefault()}
+          style={{ WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none', height: write && side === 'front' ? 316 : 400, background: '#fff', borderRadius: 28, boxShadow: CARD_SHADOW, padding: '20px 22px', display: 'flex', flexDirection: 'column', cursor: !write && side === 'front' ? 'pointer' : undefined, transformStyle: 'preserve-3d' }}>
           {side === 'front' ? front : back}
-          {side === 'front' && <Example text={w.example} />}
+          {side === 'front' && <Example text={w.example} hide={reverse ? w.fr : undefined} />}
           {side === 'front' && !write && <p className="muted" style={{ fontSize: 13, textAlign: 'center', marginTop: 12 }}>Touche la carte pour la retourner</p>}
         </div>
         <div ref={belowRef} style={{ marginTop: write && side === 'back' ? 0 : 20 }}>

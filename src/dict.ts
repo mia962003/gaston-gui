@@ -2,7 +2,7 @@
 // It's split into small files by the first two letters (public/dict/ch.json...), downloaded when needed and kept for offline use.
 
 export interface Meaning { l: string; pt: string[]; en: string[]; x?: string }
-export interface Lemma { w: string; p: string; m: Meaning[]; a?: string; i?: string }
+export interface Lemma { w: string; p: string; m: Meaning[]; a?: string; i?: string; b?: string } // b: a sentence borrowed for the card when Wiktionary has none (scripts/dict/borrow.py)
 export interface Form { w: string; of: string; t: string }
 type Entry = Lemma | Form
 export const isForm = (e: Entry): e is Form => 'of' in e
@@ -101,12 +101,29 @@ export const firstPt = (l: Lemma) => l.m.flatMap(m => m.pt).slice(0, 2).join(', 
 export const firstEn = (l: Lemma) => l.m.flatMap(m => m.en).slice(0, 2).join(', ')
 
 // Real recording when Wiktionary has one, otherwise the iPhone's French voice
+// One player, reused: iPhone only lets a page play sound from an element a tap has already unlocked
+let player: HTMLAudioElement | null = null
 export function say(text: string, audio?: string) {
-  const fallback = () => {
-    try { const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(u) } catch { /* no voice */ }
+  // iPhone: play as media, so the silent switch doesn't mute it (Safari 17+; ignored elsewhere)
+  try { const s = (navigator as Navigator & { audioSession?: { type: string } }).audioSession; if (s) s.type = 'playback' } catch { /* older iOS */ }
+  let spoken = false
+  const speak = () => {
+    if (spoken) return
+    spoken = true
+    try {
+      speechSynthesis.cancel()
+      const u = new SpeechSynthesisUtterance(text)
+      u.lang = 'fr-FR'; u.rate = .9
+      const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').startsWith('fr-FR')) ?? speechSynthesis.getVoices().find(v => v.lang.startsWith('fr'))
+      if (v) u.voice = v
+      speechSynthesis.speak(u)
+    } catch { /* no voice */ }
   }
-  if (audio && navigator.onLine) new Audio(audio).play().catch(fallback)
-  else fallback()
+  if (!audio || !navigator.onLine) return speak()
+  player ??= new Audio()
+  player.onerror = speak
+  player.src = audio
+  player.play().catch(speak)
 }
 
 // Every translation the dictionary knows for a card's French word, all meanings together,

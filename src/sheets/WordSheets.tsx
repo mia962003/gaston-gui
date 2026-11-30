@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { exampleFor } from '../examples'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, CircleAlert, CircleDashed, Folder, Pencil, Plus, Trash2 } from 'lucide-react'
 import { db, defaultPackFor, wordKey, type Pack, type Word } from '../db'
@@ -115,7 +116,8 @@ export function Err({ children, action }: { children: ReactNode; action?: ReactN
   )
 }
 
-export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Word> }) {
+// onDone: where to go after saving an edit (the word's sheet by default; the review just closes it)
+export function WordForm({ word, initial, onDone }: { word?: Word; initial?: Partial<Word>; onDone?: () => void }) {
   const nav = useNav()
   const editing = !!word
   const [fr, setFr] = useState(word?.fr ?? initial?.fr ?? '')
@@ -125,6 +127,8 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
   const [packId, setPackId] = useState<string | null>(word ? word.packId ?? null : initial?.packId ?? null)
   const [packTouched, setPackTouched] = useState(editing)
   const [view, setView] = useState<'form' | 'pack'>('form')
+  // a translation in at least one language; checked when he taps the button
+  const [missing, setMissing] = useState(false)
 
   const dup = useLiveQuery(async () => {
     const k = wordKey(fr)
@@ -136,16 +140,15 @@ export function WordForm({ word, initial }: { word?: Word; initial?: Partial<Wor
     return <ChoosePack title={fr.trim() ? `Choisir un pack pour «\u00a0${fr.trim()}\u00a0»` : undefined} selected={packId} onBack={() => setView('form')} onPick={id => { setPackId(id); setPackTouched(true); setView('form') }} />
   }
 
-  // a translation in at least one language; checked when he taps the button
-  const [missing, setMissing] = useState(false)
   const ready = fr.trim() && !dup
   const save = async () => {
     if (!ready) return
     if (!pt.trim() && !en.trim()) { setMissing(true); return }
-    const data = { fr: fr.trim(), pt: pt.trim(), en: en.trim(), example: example.trim() || undefined, packId }
+    // no sentence typed: Gaston finds one (his own lists, then the dictionary)
+    const data = { fr: fr.trim(), pt: pt.trim(), en: en.trim(), example: example.trim() || (editing && word?.example ? undefined : await exampleFor(fr.trim())) || undefined, packId }
     if (editing) {
       await db.words.update(word!.id!, data)
-      nav.openSheet(<FicheMot id={word!.id!} />)
+      if (onDone) onDone(); else nav.openSheet(<FicheMot id={word!.id!} />)
       nav.toast('Tes modifications sont enregistrées.')
     } else {
       await db.words.add({ ...data, pos: initial?.pos ?? '', source: 'hand', createdAt: Date.now(), due: 0 })

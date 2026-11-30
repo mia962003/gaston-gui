@@ -5,7 +5,7 @@ import { addDays, dayKey } from './dates'
 // Example content shown during the guide on a fresh install, so he sees the app as it looks in use.
 // Everything is marked and removed when the guide ends (and on every launch, in case it was interrupted).
 const WORDS: [string, string, string, string, string | null, boolean][] = [
-  // fr, pos, pt, en, pack, already reviewed
+  // fr, pos, pt, en, pack, already reviewed (the sentence is in EXAMPLES)
   ['se débrouiller', 'v.', 'virar-se', 'to manage', 'verbes', true],
   ['rater', 'v.', 'perder, falhar', 'to miss, to fail', 'verbes', true],
   ['flâner', 'v.', 'passear', 'to stroll', 'verbes', false],
@@ -18,13 +18,26 @@ const WORDS: [string, string, string, string, string | null, boolean][] = [
   ['le quotidien', 'n.m.', 'o dia a dia', 'daily life', null, true],
 ]
 
+const EXAMPLES: Record<string, string> = {
+  'se débrouiller': 'Je ne parle pas parfaitement, mais je me débrouille.',
+  'rater': 'J’ai raté le train de cinq minutes.',
+  'flâner': 'On a flâné dans les rues du vieux Lyon.',
+  'épuisé': 'Je suis épuisé après cette longue journée.',
+  'chouette': 'On a passé une soirée vraiment chouette.',
+  'volontiers': 'Je viendrai volontiers à ta fête.',
+  'avoir la flemme': 'J’ai la flemme de faire la vaisselle.',
+  'ça marche': 'On se voit à huit heures ? Ça marche !',
+  'la boulangerie': 'Je passe à la boulangerie acheter une baguette.',
+  'le quotidien': 'Le vélo fait partie de mon quotidien.',
+}
+
 export async function seedDemo() {
   if (await db.words.count()) return // he already has words: show his own
   const now = Date.now()
   const f = fsrs()
   await db.words.bulkAdd(WORDS.map(([fr, pos, pt, en, packId, seen], i) => {
     const srs = seen ? f.next(createEmptyCard(new Date(now - 3 * 86400_000)), new Date(now - 3 * 86400_000), Rating.Good).card : undefined
-    return { fr, pos, pt, en, packId, source: 'demo' as const, createdAt: now - i * 3600_000, due: seen ? now - 3600_000 : 0, srs }
+    return { fr, pos, pt, en, example: EXAMPLES[fr], packId, source: 'demo' as const, createdAt: now - i * 3600_000, due: seen ? now - 3600_000 : 0, srs }
   }))
   // a few days in a row, for the streak
   // a few days in a row for the streak, and today's review started

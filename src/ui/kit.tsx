@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ChevronLeft, Check, Volume2, X, type LucideIcon } from 'lucide-react'
 import croissant from '../assets/croissant.svg'
 import { useSettings } from '../db'
-import { say } from '../dict'
+import { lookup, say } from '../dict'
 
 type BtnKind = 'primary' | 'secondary' | 'disabled' | 'danger' | 'ghost'
 
@@ -77,8 +77,12 @@ export function Translations({ pt, en, size = 17, ptNode, enNode }: { pt: string
   const show = useSettings()?.translations ?? 'both'
   if (show === 'pt' && pt) en = ''
   if (show === 'en' && en) pt = ''
+  // text always left-aligned; the PT/EN label sits on the first line, even when the text wraps
+  const lh = Math.round(size * 1.25)
   const row = (l: 'PT' | 'EN', t: ReactNode, mt: number) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: mt, fontSize: size, fontWeight: 500 }}><Lang l={l} /><span>{t}</span></div>
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: mt, fontSize: size, lineHeight: `${lh}px`, fontWeight: 500 }}>
+      <span style={{ marginTop: Math.max(0, (lh - 20) / 2), display: 'flex' }}><Lang l={l} /></span><span style={{ textAlign: 'left' }}>{t}</span>
+    </div>
   )
   return <>{pt && row('PT', ptNode ?? pt, 0)}{en && row('EN', enNode ?? en, pt ? 6 : 0)}</>
 }
@@ -87,8 +91,17 @@ export function Pos({ children, size = 15 }: { children: ReactNode; size?: numbe
   return <span style={{ fontSize: size, color: 'var(--muted)', fontStyle: 'italic' }}>{children}</span>
 }
 
+// Plays the word's real recording (Wiktionary) when there is one, found ahead of the tap so it starts at once
 export function SpeakBtn({ text, audio }: { text: string; audio?: string }) {
-  return <RoundBtn label="Écouter" icon={Volume2} variant="soft" onClick={() => say(text, audio)} />
+  const [found, setFound] = useState<string | undefined>(audio)
+  useEffect(() => {
+    if (audio) { setFound(audio); return }
+    let live = true
+    setFound(undefined)
+    lookup(text).then(hs => { if (live) setFound(hs.find(h => !h.form && h.lemma.a)?.lemma.a) }).catch(() => {})
+    return () => { live = false }
+  }, [text, audio])
+  return <RoundBtn label="Écouter" icon={Volume2} variant="soft" onClick={() => say(text, found)} />
 }
 
 export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {

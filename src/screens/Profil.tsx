@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Bell, BellRing, ChevronRight, Download, Map as MapIcon, Upload } from 'lucide-react'
-import { db, saveSettings, useSettings, type Settings } from '../db'
+import { Bell, BellRing, ChevronRight, Download, Map as MapIcon, Minus, Plus, Upload } from 'lucide-react'
+import { db, recommendedReviews, reviewLimit, saveSettings, useSettings, type Settings } from '../db'
 import { SheetFrame, useNav } from '../nav'
 import { Btn, Card, Switch, TabHeader } from '../ui/kit'
 import { NAME } from '../config'
@@ -38,6 +38,26 @@ function Setting({ title, sub, children, first }: { title: string; sub: string; 
       <p className="muted" style={{ fontSize: 14, margin: '2px 0 12px' }}>{sub}</p>
       {children}
     </div>
+  )
+}
+
+// a stepper, with the recommendation underneath (10 cards for each new word a day, like Anki)
+function ReviewLimit({ s, set }: { s: Settings; set: (p: Partial<Settings>) => void }) {
+  const rec = recommendedReviews(s), v = reviewLimit(s)
+  const step = (d: number) => set({ maxReviews: Math.min(200, Math.max(10, v + d)) })
+  const btn = { width: 48, height: 48, borderRadius: 999, background: 'var(--t50)', color: 'var(--navy)', display: 'grid', placeItems: 'center', flex: 'none' } as const
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button type="button" aria-label="Moins" onClick={() => step(-5)} style={btn}><Minus size={20} /></button>
+        <b style={{ flex: 1, textAlign: 'center', fontSize: 22, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{v}</b>
+        <button type="button" aria-label="Plus" onClick={() => step(5)} style={btn}><Plus size={20} /></button>
+      </div>
+      <p style={{ fontSize: 14, color: 'var(--ink2)', marginTop: 10 }}>
+        Conseillé&nbsp;: {rec}, soit 10 fois tes nouveaux mots par jour.
+        {s.maxReviews != null && s.maxReviews !== rec && <> <button type="button" onClick={() => set({ maxReviews: null })} style={{ color: 'var(--blue)', fontWeight: 600 }}>Revenir au conseil</button></>}
+      </p>
+    </>
   )
 }
 
@@ -125,7 +145,10 @@ export function Profil() {
             <Chips options={[['flip', 'Retourner'], ['write', 'Écrire'], ['mix', 'Mélanger']]} value={s.reviewMode} onChange={v => set({ reviewMode: v })} />
           </Setting>
           <Setting title="Nouveaux mots par jour" sub="Mots jamais vus ajoutés à ta révision du jour.">
-            <Chips options={[[5, '5'], [10, '10'], [20, '20'], [30, '30']]} value={s.minutes} onChange={v => set({ minutes: v as Settings['minutes'] })} />
+            <Chips options={[[3, '3'], [5, '5'], [8, '8'], [10, '10']]} value={s.minutes} onChange={v => set({ minutes: v as number })} />
+          </Setting>
+          <Setting title="Cartes par jour" sub="Toutes les cartes de la journée, nouveaux mots compris. Au-delà, elles attendent le lendemain.">
+            <ReviewLimit s={s} set={set} />
           </Setting>
           <Setting title="Rythme" sub="Intensif raccourcit l’écart entre deux révisions.">
             <Chips options={[['normal', 'Normal'], ['intensive', 'Intensif']]} value={s.rhythm} onChange={v => set({ rhythm: v })} />

@@ -189,3 +189,8 @@ json.dump({'stats': stats, 'pos': pos_count.most_common(60), 'form_tags': tag_co
            'translation_langs': tr_langs.most_common(15), 'keys': keys_seen.most_common(40)},
           open(f'{REPORT}/stats.json', 'w'), ensure_ascii=False, indent=1)
 print(dict(stats))
+
+# hand fixes (slang, wrong translations), then a sentence for every card (see fixes.py, borrow.py)
+import subprocess, sys
+for step in ('fixes.py', 'borrow.py'):
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), step), OUT], check=True)

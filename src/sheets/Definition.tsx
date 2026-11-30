@@ -7,6 +7,7 @@ import { SheetFrame, useNav } from '../nav'
 import { Btn, Pos, SpeakBtn, Translations } from '../ui/kit'
 import { cardWord, firstEn, firstPt, lookup, type Hit, lookupPhrase } from '../dict'
 import { ChoosePack, WordForm } from './WordSheets'
+import { exampleFor } from '../examples'
 
 const VERB_FORMS = ['participe', 'présent', 'imparfait', 'passé simple', 'futur', 'conditionnel', 'subjonctif', 'impératif']
 
@@ -14,7 +15,7 @@ const VERB_FORMS = ['participe', 'présent', 'imparfait', 'passé simple', 'futu
 // `context`: the sentence he found the word in (post or article); it becomes the card's example
 export async function addFromDict(h: Hit, packId: string | null, context?: string) {
   const l = h.lemma
-  const ex = context || l.m.find(m => m.x)?.x
+  const ex = context || l.m.find(m => m.x)?.x || l.b || await exampleFor(l.w)
   return db.words.add({ fr: cardWord(l), pos: l.p, pt: firstPt(l), en: firstEn(l), example: ex, packId, source: 'lire', createdAt: Date.now(), due: 0 })
 }
 
