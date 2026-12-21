@@ -12,8 +12,19 @@ export function Btn({ children, kind = 'primary', icon: Icon, onClick, style, di
   const off = disabled || kind === 'disabled'
   return (
     <button type="button" className={`btn ${off ? 'disabled' : kind}`} disabled={off} onClick={onClick} style={style}>
-      {Icon && <Icon size={20} />}{children}
+      {Icon && <Icon size={20} style={{ flex: 'none' }} />}<span className="btn-label">{children}</span>
     </button>
+  )
+}
+
+// A button label with a word in it ("Ajouter « … » à la main"): the word is what shortens, the rest always shows
+export function Quoted({ before, word, after }: { before: string; word: string; after: string }) {
+  return (
+    <span style={{ display: 'flex', minWidth: 0 }}>
+      <span style={{ flex: 'none', whiteSpace: 'pre' }}>{before}</span>
+      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{word}</span>
+      <span style={{ flex: 'none', whiteSpace: 'pre' }}>{after}</span>
+    </span>
   )
 }
 

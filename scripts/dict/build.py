@@ -190,7 +190,7 @@ json.dump({'stats': stats, 'pos': pos_count.most_common(60), 'form_tags': tag_co
           open(f'{REPORT}/stats.json', 'w'), ensure_ascii=False, indent=1)
 print(dict(stats))
 
-# hand fixes (slang, wrong translations), then a sentence for every card (see fixes.py, borrow.py)
+# hand fixes (slang, wrong translations), a sentence for every card, how common each word is (fixes.py, borrow.py, freq.py)
 import subprocess, sys
-for step in ('fixes.py', 'borrow.py'):
+for step in ('fixes.py', 'borrow.py', 'freq.py'):
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), step), OUT], check=True)

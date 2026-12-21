@@ -56,15 +56,6 @@ export async function lookup(word: string): Promise<Hit[]> {
   return hits.filter(h => { const id = h.lemma.w + h.lemma.p; if (seen.has(id)) return false; seen.add(id); return true })
 }
 
-function lev(a: string, b: string) {
-  if (Math.abs(a.length - b.length) > 2) return 9
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)])
-  for (let j = 1; j <= b.length; j++) d[0][j] = j
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
-  return d[a.length][b.length]
-}
-
 // Portuguese or English -> French ("gato" -> chat)
 async function reverse(q: string): Promise<Hit[]> {
   const k = fold(q).replace(/^(to|the|a|an|o|os|as|um|uma) /, '')
@@ -74,20 +65,86 @@ async function reverse(q: string): Promise<Hit[]> {
   return (await Promise.all(keys.map(lookup))).flat()
 }
 
-// Search box: exact match first, then words starting the same way, then close spellings ("Tu voulais dire…")
-export async function search(q: string): Promise<{ exact: Hit[]; near: Lemma[] }> {
-  const fr = await lookup(q)
-  const exact = fr.length ? fr : await reverse(q)
-  const k = keysFor(q).at(-1)!
+// How common each word is (rank 1 = most common), from scripts/dict/freq.py
+let freqP: Promise<Record<string, number>> | null = null
+const freq = () => (freqP ??= fetch('/dict/freq.json').then(r => (r.ok ? r.json() : {}) as Promise<Record<string, number>>).catch(() => { freqP = null; return {} as Record<string, number> }))
+
+// Edit distance where swapping two neighbouring letters counts as one typo; gives up past `max`
+export function typos(a: string, b: string, max: number) {
+  if (Math.abs(a.length - b.length) > max) return max + 1
+  let p2: number[] = [], p = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i]
+    let low = i
+    for (let j = 1; j <= b.length; j++) {
+      let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1)
+      c[j] = v; low = Math.min(low, v)
+    }
+    if (low > max) return max + 1
+    p2 = p; p = c
+  }
+  return p[b.length]
+}
+
+// Search box, at most `limit` words, likeliest first:
+// - words starting with what's typed, most common first;
+// - the exact word: a small lift for 1–3 letters (still placed by how common it is), first from 5 letters,
+//   and always in the list (at the end if nothing else puts it there);
+// - a conjugated or plural form typed in full ("mange" -> manger);
+// - typos from 4 letters (1 typo; 2 from 5 letters), common words only, after real matches;
+// - Portuguese or English ("gato" -> chat), behind French matches.
+// `guess` is true when only typos were found ("Tu voulais dire…").
+export async function search(q: string, limit = 10): Promise<{ hits: Hit[]; guess: boolean }> {
+  const [k] = keysFor(q).slice(-1)
   const fk = fold(k)
-  if (fk.length < 2) return { exact, near: [] }
-  const data = await load(shardOf(k))
-  const lemmas = Object.entries(data).flatMap(([key, es]) => es.filter(e => !isForm(e)).map(e => ({ key: fold(key), e: e as Lemma })))
-  const taken = new Set(exact.map(h => h.lemma.w))
-  const starts = lemmas.filter(x => x.key.startsWith(fk) && x.key !== fk).sort((a, b) => a.key.length - b.key.length)
-  const close = exact.length ? [] : lemmas.filter(x => lev(x.key, fk) <= 2).sort((a, b) => lev(a.key, fk) - lev(b.key, fk))
-  const near = [...close, ...starts].map(x => x.e).filter(e => !taken.has(e.w) && taken.add(e.w)).slice(0, exact.length ? 3 : 6)
-  return { exact, near }
+  if (!fk) return { hits: [], guess: false }
+  const ranks = await freq()
+  const n = fk.length
+  const rankOf = (l: Lemma) => ranks[l.w.toLowerCase()]
+  const base = (l: Lemma) => Math.log(rankOf(l) ?? 80000 + l.w.length * 1000)
+  const lift = n <= 3 ? .6 : n === 4 ? 1.6 : 3
+  const best = new Map<string, { hit: Hit; cost: number; real: boolean; exact?: boolean }>()
+  const add = (hit: Hit, cost: number, real: boolean, exact = false) => {
+    const id = hit.lemma.w + '|' + hit.lemma.p
+    const had = best.get(id)
+    if (!had || cost < had.cost) best.set(id, { hit, cost, real: real || !!had?.real, exact: exact || had?.exact })
+  }
+
+  // exact word, or one of its forms
+  for (const h of await lookup(q)) add(h, base(h.lemma) - lift + (h.form ? .3 : 0), true, !h.form)
+  // words starting with what's typed (its shard holds every key with the same first two letters)
+  const lemmasOf = async (shard: string) => Object.entries(await load(shard))
+    .flatMap(([key, es]) => es.filter(e => !isForm(e)).map(e => ({ key: fold(key), l: e as Lemma })))
+  const own = n >= 2 ? await lemmasOf(shardOf(k)) : []
+  // (names of people and places only when typed in full)
+  for (const { key, l } of own) if (key.startsWith(fk) && key !== fk && l.p !== 'n. pr.') add({ lemma: l }, base(l), true)
+  // Portuguese or English
+  if (n >= 3) for (const h of await reverse(q)) add(h, base(h.lemma) + 2.5, true)
+
+  // typos, among common words; the first two letters can be the typo too ("mnager" -> manger)
+  const realCount = best.size
+  if (n >= 4) {
+    const max = n === 4 ? 1 : 2
+    const shards = [...new Set([shardOf(k), shardOf(fk[1] + fk[0] + fk.slice(2)), shardOf(fk[0] + fk.slice(2))])]
+    for (const sh of shards) {
+      for (const { key, l } of sh === shardOf(k) ? own : await lemmasOf(sh)) {
+        const r = rankOf(l)
+        if (!r || key.startsWith(fk) || l.p === 'n. pr.') continue
+        const whole = typos(fk, key, max)
+        const start = key.length > n ? typos(fk, key.slice(0, n), max) : max + 1
+        const e = Math.min(whole, start)
+        if (e < 1 || e > max || (e === 2 && key[0] !== fk[0])) continue
+        add({ lemma: l }, Math.log(r) + 3 * e + .4 * Math.abs(key.length - n) - (whole === e ? 1 : 0) + (realCount >= 3 ? 4 : 0), false)
+      }
+    }
+  }
+
+  const ordered = [...best.values()].sort((a, b) => a.cost - b.cost)
+  const hits = ordered.slice(0, limit)
+  const exact = ordered.find(x => x.exact)
+  if (exact && !hits.includes(exact)) hits.splice(limit - 1, 1, exact)
+  return { hits: hits.map(x => x.hit), guess: hits.length > 0 && hits.every(x => !x.real) }
 }
 
 // How the word goes on a card: nouns get their article ("la boulangerie", "l'oiseau")
