@@ -1,14 +1,17 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ListFilter, Plus, Search, SearchX, X } from 'lucide-react'
 import panda from '../assets/panda.svg'
 import { db, norm, wordKey, type Word } from '../db'
 import { SheetFrame, useNav } from '../nav'
-import { Btn, Card, CheckBox, RadioDot, TabHeader } from '../ui/kit'
+import { Btn, Card, CheckBox, Quoted, RadioDot, TabHeader } from '../ui/kit'
+import { cardWord, search, typos, type Hit } from '../dict'
+import { ResultRow } from './NouveauMot'
 import { Tag } from '../ui/Tag'
 import { FicheMot, WordForm, motsLabel, usePacksWithCounts } from '../sheets/WordSheets'
 
 type Sort = 'recent' | 'pack' | 'alpha'
+const sectionLabel = { fontSize: 13, fontWeight: 600, color: 'var(--muted)', margin: '4px 0 8px' } as const
 const SORT_LABEL: Record<Sort, string> = { recent: 'Récents', pack: 'Par pack', alpha: 'Ordre alphabétique' }
 const NO_PACK = '__none'
 
@@ -111,6 +114,18 @@ export function Mots() {
   const [missing, setMissing] = useState(saved.missing)
   const words = useLiveQuery(() => db.words.orderBy('createdAt').reverse().toArray(), [], undefined)
   const packs = usePacksWithCounts()
+  // the search also looks in Gaston's dictionary (words he doesn't have yet)
+  const [dict, setDict] = useState<{ q: string; hits: Hit[] }>({ q: '', hits: [] })
+  useEffect(() => {
+    const t = q.trim()
+    if (!t) { setDict({ q: '', hits: [] }); return }
+    const timer = setTimeout(async () => {
+      const have = new Set((await db.words.toArray()).map(w => wordKey(w.fr)))
+      const r = await search(t, 14)
+      setDict({ q: t, hits: r.hits.filter(h => !have.has(wordKey(cardWord(h.lemma)))) })
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [q])
   if (!words) return null
 
   const packName = new Map(packs.map(p => [p.id, p.name]))
@@ -120,9 +135,26 @@ export function Mots() {
   if (missing) list = list.filter(isMissing)
   const missingCount = words.filter(isMissing).length
   const filtered = list.length !== words.length
-  if (nq) list = list.filter(w => norm(w.fr).includes(nq) || norm(w.pt).includes(nq) || norm(w.en).includes(nq))
-  if (sort === 'alpha') list = [...list].sort((a, b) => wordKey(a.fr).localeCompare(wordKey(b.fr), 'fr'))
-  if (sort === 'pack') list = [...list].sort((a, b) => (packOrder.get(a.packId ?? '') ?? 999) - (packOrder.get(b.packId ?? '') ?? 999))
+  // his words first: the exact word, words starting with it, words containing it, translations, then a typo (from 4 letters)
+  // at most 10 results in all: up to 5 of his words, the dictionary fills the rest
+  if (nq) {
+    const key = nq.replace(/^(le |la |les |l'|l’|un |une |des |se |s'|s’)/, '')
+    const score = (w: Word) => {
+      const k = wordKey(w.fr)
+      if (k === key) return 0
+      if (k.startsWith(key)) return 1
+      if (norm(w.fr).includes(nq)) return 2
+      if (norm(w.pt).includes(nq) || norm(w.en).includes(nq)) return 3
+      if (key.length >= 4 && Math.min(typos(key, k, 1), k.length > key.length ? typos(key, k.slice(0, key.length), 1) : 2) === 1) return 4
+      return -1
+    }
+    list = list.map(w => ({ w, s: score(w) })).filter(x => x.s >= 0).sort((a, b) => a.s - b.s || wordKey(a.w.fr).length - wordKey(b.w.fr).length).map(x => x.w)
+  }
+  const fromDict = nq && dict.q === q.trim() ? dict.hits : []
+  if (nq) list = list.slice(0, fromDict.length ? 5 : 10)
+  const dictShown = fromDict.slice(0, 10 - list.length)
+  if (sort === 'alpha' && !nq) list = [...list].sort((a, b) => wordKey(a.fr).localeCompare(wordKey(b.fr), 'fr'))
+  if (sort === 'pack' && !nq) list = [...list].sort((a, b) => (packOrder.get(a.packId ?? '') ?? 999) - (packOrder.get(b.packId ?? '') ?? 999))
 
   const apply = (s: Sort, p: string[], m: boolean) => { setSort(s); setPackFilter(p); setMissing(m); saved = { sort: s, packs: p, missing: m }; nav.closeSheet() }
   const openFilter = () => nav.openSheet(<FilterSheet sort={sort} packs={packFilter} missing={missing} missingCount={missingCount || (missing ? 1 : 0)} onApply={apply} />)
@@ -149,9 +181,11 @@ export function Mots() {
   )
 
   // one page for both the list and "no match", so the search field (and the keyboard) never resets while typing
-  const state = list.length > 0 ? null : nq
-    ? <Empty icon="search" title="Aucun mot ne correspond" text={`«\u00a0${q.trim()}\u00a0» n’est pas encore dans tes mots.`}
-        cta={<Btn kind="secondary" icon={Search} onClick={() => nav.push('NouveauMot', { q: q.trim() })}>Chercher dans le dictionnaire</Btn>} />
+  const state = list.length > 0 || dictShown.length > 0 ? null : nq
+    ? (dict.q === q.trim()
+        ? <Empty icon="search" title="Aucun mot ne correspond" text={`«\u00a0${q.trim()}\u00a0» n’est ni dans tes mots, ni dans le dictionnaire.`}
+            cta={<Btn kind="secondary" icon={Plus} onClick={() => nav.openSheet(<WordForm initial={{ fr: q.trim() }} />)}><Quoted before={'Ajouter «\u00a0'} word={q.trim()} after={'\u00a0» à la main'} /></Btn>} />
+        : <div />)
     : <Empty icon="search" title="Aucun mot ne correspond" text={missing ? "Tous ces mots sont complets." : "Aucun de tes mots n’est dans ces packs."}
         cta={<Btn kind="secondary" onClick={() => apply('recent', [], false)}>Réinitialiser les filtres</Btn>} />
 
@@ -162,14 +196,21 @@ export function Mots() {
       {toolbar}
       {state
         ? <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingTop: 24 }}>{state}</div>
-        : <Card style={{ padding: '2px 20px' }}>
-            {list.map((w, i) => {
-              const tag = sort === 'recent'
-                ? (!w.srs ? <Tag kind="new">Nouveau</Tag> : null)
-                : (w.packId && packName.get(w.packId) ? <Tag>{packName.get(w.packId)}</Tag> : null)
-              return <WordRow key={w.id} w={w} tag={tag} last={i === list.length - 1} onOpen={() => nav.openSheet(<FicheMot id={w.id!} />)} />
-            })}
-          </Card>}
+        : <>
+            {nq && list.length > 0 && <p style={sectionLabel}>Dans tes mots</p>}
+            {list.length > 0 && <Card style={{ padding: '2px 20px' }}>
+              {list.map((w, i) => {
+                const tag = sort === 'recent'
+                  ? (!w.srs ? <Tag kind="new">Nouveau</Tag> : null)
+                  : (w.packId && packName.get(w.packId) ? <Tag>{packName.get(w.packId)}</Tag> : null)
+                return <WordRow key={w.id} w={w} tag={tag} last={i === list.length - 1} onOpen={() => nav.openSheet(<FicheMot id={w.id!} />)} />
+              })}
+            </Card>}
+            {dictShown.length > 0 && <>
+              <p style={{ ...sectionLabel, marginTop: list.length ? 24 : 4 }}>Dans le dictionnaire</p>
+              <Card style={{ padding: '2px 16px' }}>{dictShown.map((h, i) => <ResultRow key={h.lemma.w + h.lemma.p} hit={h} last={i === dictShown.length - 1} />)}</Card>
+            </>}
+          </>}
     </main>
   )
 }

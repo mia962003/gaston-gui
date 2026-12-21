@@ -61,6 +61,8 @@ input[type=search] { -webkit-appearance: none; appearance: none; }
 
 .btn { width: 100%; height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; padding: 0 20px; transition: transform .15s var(--ease), opacity .15s; }
 .btn:active { transform: scale(.97); }
+/* buttons stay on one line: a long label ends with … */
+.btn-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .btn.primary { background: var(--navy); color: #fff; }
 .btn.secondary { box-shadow: inset 0 0 0 1.5px var(--navy); color: var(--navy); }
 .btn.disabled, .btn:disabled { background: #DDE2EE; color: var(--muted); box-shadow: none; transform: none; cursor: default; }
